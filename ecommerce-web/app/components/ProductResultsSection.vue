@@ -99,8 +99,8 @@ function emitSort() {
   min-height:46px;
   padding:0 14px;
   border-radius:999px;
-  border:1px solid rgba(var(--primary), .18);
-  background:rgba(var(--primary), .08);
+  border:1px solid rgb(var(--primary)/.18);
+  background:rgb(var(--primary)/.08);
   color:rgb(var(--text));
   font-size:.9rem;
   font-weight:800;

@@ -1,17 +1,18 @@
 using Ecommerce.Api.Domain.Entities;
+using Ecommerce.Api.Infrastructure.Auth;
 using Ecommerce.Api.Infrastructure.Data;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using System.Text;
 
 namespace Ecommerce.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class AuthController(AppDbContext db, IConfiguration cfg) : ControllerBase
+public class AuthController(AppDbContext db, IConfiguration cfg, JwtSigningKey signingKey) : ControllerBase
 {
     public record RegisterRequest(string? FullName, string? Phone, string? Email, string Password, string? ReferralCode);
     public record LoginRequest(string? Email, string Password, string? Identifier = null);
@@ -174,6 +175,69 @@ public class AuthController(AppDbContext db, IConfiguration cfg) : ControllerBas
         }
     }
 
+    public record DeleteAccountRequest(string? Password);
+
+    // POST /api/auth/account/delete
+    // يحذف بيانات الزبون الشخصية. سجل الطلبات يبقى للحسابات لكن بدون اسم أو هاتف أو إيميل.
+    [Authorize]
+    [HttpPost("account/delete")]
+    public async Task<IActionResult> DeleteAccount(DeleteAccountRequest req, CancellationToken ct)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized();
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
+        if (user is null) return Unauthorized();
+        if (user.Role == "Admin")
+            return BadRequest(new { message = "لا يمكن حذف حساب الأدمن من هنا." });
+        if (string.IsNullOrEmpty(req.Password) || !BCrypt.Net.BCrypt.Verify(req.Password, user.PasswordHash))
+            return BadRequest(new { message = "كلمة المرور غير صحيحة." });
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        var reviews = await db.ProductReviews.Where(x => x.UserId == userId).ToListAsync(ct);
+        var reviewedProductIds = reviews.Select(x => x.ProductId).Distinct().ToList();
+        db.ProductReviews.RemoveRange(reviews);
+
+        // إشعار صاحب كود الدعوة يحتوي اسم هذا الزبون.
+        if (user.ReferredByUserId is Guid referrerId && !string.IsNullOrWhiteSpace(user.FullName))
+        {
+            var notices = await db.UserGifts
+                .Where(x => x.UserId == referrerId && x.GiftType == "Notice" && x.Message.EndsWith(user.FullName))
+                .ToListAsync(ct);
+            foreach (var n in notices) n.Message = "حساب جديد سجل باستخدام كود مشاركتك.";
+        }
+
+        user.FullName = "حساب محذوف";
+        user.Email = "";
+        user.Phone = "";
+        user.PasswordHash = ""; // فارغ = حساب محذوف
+        user.ReferralCode = "";
+        user.ReferredByUserId = null;
+        await db.SaveChangesAsync(ct);
+
+        await db.Favorites.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.UserGifts.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.PointsTransactions.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.PointsWallets.Where(x => x.UserId == userId).ExecuteDeleteAsync(ct);
+        await db.ServiceRequestAnswers
+            .Where(a => db.ServiceRequests.Any(r => r.UserId == userId && r.Answers.Any(x => x.Id == a.Id)))
+            .ExecuteDeleteAsync(ct);
+        await db.ServiceRequests.Where(x => x.UserId == userId)
+            .ExecuteUpdateAsync(x => x.SetProperty(r => r.Notes, ""), ct);
+        await db.Orders.Where(x => x.UserId == userId)
+            .ExecuteUpdateAsync(x => x.SetProperty(o => o.CustomerNote, (string?)null), ct);
+        await db.ProductViews.Where(x => x.UserId == userId)
+            .ExecuteUpdateAsync(x => x.SetProperty(v => v.UserId, (Guid?)null), ct);
+        await db.SiteVisits.Where(x => x.UserId == userId)
+            .ExecuteUpdateAsync(x => x.SetProperty(v => v.UserId, (Guid?)null), ct);
+
+        foreach (var productId in reviewedProductIds)
+            await ProductRatings.RefreshAsync(db, productId, ct);
+        await db.SaveChangesAsync(ct);
+
+        await tx.CommitAsync(ct);
+        return Ok(new { ok = true });
+    }
+
     private async Task EnsureAuthSchemaAsync()
     {
         // دفاع إضافي: إذا قاعدة الإنتاج ما طبقت المايغريشن بعد، لا نخلي التسجيل/الدخول يطيح 500.
@@ -298,13 +362,6 @@ public class AuthController(AppDbContext db, IConfiguration cfg) : ControllerBas
 
     private string CreateJwt(User user)
     {
-        // Works on Render/containers: read from env/config, fallback for demo.
-        var key =
-            cfg["Jwt:Key"] ??
-            Environment.GetEnvironmentVariable("JWT_SECRET") ??
-            Environment.GetEnvironmentVariable("Jwt__Key") ??
-            "DEV_ONLY_CHANGE_ME";
-
         var issuer =
             cfg["Jwt:Issuer"] ??
             Environment.GetEnvironmentVariable("JWT_ISSUER") ??
@@ -317,8 +374,7 @@ public class AuthController(AppDbContext db, IConfiguration cfg) : ControllerBas
             Environment.GetEnvironmentVariable("Jwt__Audience") ??
             "ecommerce-web";
 
-        var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key));
-        var creds = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);
+        var creds = new SigningCredentials(signingKey.Key, SecurityAlgorithms.HmacSha256);
 
         var claims = new List<Claim>
         {

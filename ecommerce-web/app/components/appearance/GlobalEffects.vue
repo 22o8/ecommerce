@@ -68,7 +68,7 @@ const topFadeClass = computed(() => isDarkTheme.value ? 'from-black/6' : 'from-w
 <style scoped>
 .animate-float { animation: floaty 5.5s ease-in-out infinite; }
 @keyframes floaty { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }
-.eid-banner{ background: radial-gradient(120% 140% at 0% 0%, rgba(var(--primary), .12), transparent 55%), linear-gradient(180deg, rgba(var(--surface), .88), rgba(var(--surface), .78)); }
+.eid-banner{ background: radial-gradient(120% 140% at 0% 0%, rgb(var(--primary)/.12), transparent 55%), linear-gradient(180deg, rgb(var(--surface)/.88), rgb(var(--surface)/.78)); }
 .eid-sheep{ position:relative; width:86px; height:68px; flex:0 0 auto; }
 .eid-sheep .body{ position:absolute; left:16px; top:18px; width:46px; height:30px; border-radius:999px; background:#fff8ef; box-shadow:0 0 0 7px #fffdf8 inset, 0 10px 18px rgba(0,0,0,.08); }
 .eid-sheep .face{ position:absolute; right:10px; top:24px; width:24px; height:22px; border-radius:999px; background:#8b6a58; }

@@ -1,4 +1,5 @@
 using Ecommerce.Api.Domain.Entities;
+using Ecommerce.Api.Infrastructure;
 using Ecommerce.Api.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -161,8 +162,11 @@ public class CheckoutController : ControllerBase
         if (qty > 50) return BadRequest("Quantity too large");
         if (product.StockQuantity < qty) return BadRequest(new { message = "Insufficient stock", available = product.StockQuantity });
 
-        var subtotalUsd = product.PriceUsd * qty;
-        var subtotalIqd = product.PriceIqd * qty;
+        // السعر بعد خصم المنتج، نفس السعر المعروض للزبون.
+        var unitPriceUsd = ProductPricing.FinalUsd(product);
+        var unitPriceIqd = ProductPricing.FinalIqd(product);
+        var subtotalUsd = unitPriceUsd * qty;
+        var subtotalIqd = unitPriceIqd * qty;
         var couponResult = await ResolveCouponAsync(req.CouponCode, subtotalIqd, subtotalUsd, userId, req.DeviceKey, new[] { product });
         if (couponResult.error != null) return couponResult.error;
 
@@ -185,10 +189,10 @@ public class CheckoutController : ControllerBase
         {
             ItemType = "DigitalProduct",
             ProductId = product.Id,
-            UnitPriceUsd = product.PriceUsd,
+            UnitPriceUsd = unitPriceUsd,
             Quantity = qty,
             LineTotalUsd = subtotalUsd,
-            UnitPriceIqd = product.PriceIqd,
+            UnitPriceIqd = unitPriceIqd,
             LineTotalIqd = subtotalIqd
         });
 
@@ -264,8 +268,10 @@ public class CheckoutController : ControllerBase
         foreach (var i in items)
         {
             var p = products.First(x => x.Id == i.ProductId);
-            var lineTotalUsd = p.PriceUsd * i.Quantity;
-            var lineTotalIqd = p.PriceIqd * i.Quantity;
+            var unitPriceUsd = ProductPricing.FinalUsd(p);
+            var unitPriceIqd = ProductPricing.FinalIqd(p);
+            var lineTotalUsd = unitPriceUsd * i.Quantity;
+            var lineTotalIqd = unitPriceIqd * i.Quantity;
             subtotalUsd += lineTotalUsd;
             subtotalIqd += lineTotalIqd;
 
@@ -273,10 +279,10 @@ public class CheckoutController : ControllerBase
             {
                 ItemType = "DigitalProduct",
                 ProductId = p.Id,
-                UnitPriceUsd = p.PriceUsd,
+                UnitPriceUsd = unitPriceUsd,
                 Quantity = i.Quantity,
                 LineTotalUsd = lineTotalUsd,
-                UnitPriceIqd = p.PriceIqd,
+                UnitPriceIqd = unitPriceIqd,
                 LineTotalIqd = lineTotalIqd
             });
         }
@@ -377,8 +383,10 @@ public class CheckoutController : ControllerBase
         {
             var p = products.FirstOrDefault(x => x.Id == i.ProductId);
             if (p == null) continue;
-            var lineTotalUsd = p.PriceUsd * i.Quantity;
-            var lineTotalIqd = p.PriceIqd * i.Quantity;
+            var unitPriceUsd = ProductPricing.FinalUsd(p);
+            var unitPriceIqd = ProductPricing.FinalIqd(p);
+            var lineTotalUsd = unitPriceUsd * i.Quantity;
+            var lineTotalIqd = unitPriceIqd * i.Quantity;
             subtotalUsd += lineTotalUsd;
             subtotalIqd += lineTotalIqd;
             order.Items.Add(new OrderItem
@@ -387,9 +395,9 @@ public class CheckoutController : ControllerBase
                 ItemType = "Product",
                 ProductId = p.Id,
                 Quantity = i.Quantity,
-                UnitPriceUsd = p.PriceUsd,
+                UnitPriceUsd = unitPriceUsd,
                 LineTotalUsd = lineTotalUsd,
-                UnitPriceIqd = p.PriceIqd,
+                UnitPriceIqd = unitPriceIqd,
                 LineTotalIqd = lineTotalIqd
             });
         }

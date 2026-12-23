@@ -153,7 +153,7 @@ async function copyStoreLink() {
   display:grid;
   gap:1.25rem;
   background:
-    radial-gradient(circle at 8% 10%, rgba(var(--primary),.22), transparent 30%),
+    radial-gradient(circle at 8% 10%, rgb(var(--primary)/.22), transparent 30%),
     radial-gradient(circle at 92% 82%, rgba(236,72,153,.18), transparent 35%),
     rgb(var(--bg));
   color:rgb(var(--text));
@@ -174,8 +174,8 @@ async function copyStoreLink() {
   border-radius:2.2rem;
   padding:clamp(1.5rem,4vw,3.5rem);
   background:
-    linear-gradient(135deg, rgba(var(--card),.96), rgba(var(--surface),.78)),
-    radial-gradient(circle at 85% 30%, rgba(var(--primary),.18), transparent 34%);
+    linear-gradient(135deg, rgb(var(--surface)/.96), rgb(var(--surface)/.78)),
+    radial-gradient(circle at 85% 30%, rgb(var(--primary)/.18), transparent 34%);
   box-shadow:0 34px 120px rgba(0,0,0,.20);
 }
 .ios-back{
@@ -190,7 +190,7 @@ async function copyStoreLink() {
   padding:0 .95rem;
   border-radius:999px;
   border:1px solid rgb(var(--border));
-  background:rgba(var(--surface),.86);
+  background:rgb(var(--surface)/.86);
   backdrop-filter:blur(16px);
   font-weight:1000;
 }
@@ -201,8 +201,8 @@ async function copyStoreLink() {
   padding:.45rem .85rem;
   border-radius:999px;
   color:rgb(var(--primary));
-  border:1px solid rgba(var(--primary),.35);
-  background:rgba(var(--primary),.10);
+  border:1px solid rgb(var(--primary)/.35);
+  background:rgb(var(--primary)/.10);
   font-weight:1000;
 }
 .ios-logo-row{
@@ -257,11 +257,11 @@ async function copyStoreLink() {
 .ios-primary{
   color:white;
   background:linear-gradient(135deg, rgb(var(--primary)), #ec4899);
-  box-shadow:0 18px 46px rgba(var(--primary),.28);
+  box-shadow:0 18px 46px rgb(var(--primary)/.28);
 }
 .ios-secondary{
   color:rgb(var(--text));
-  background:rgba(var(--surface),.88);
+  background:rgb(var(--surface)/.88);
   border-color:rgb(var(--border));
 }
 .ios-primary:hover,.ios-secondary:hover{ transform:translateY(-2px); }
@@ -356,7 +356,7 @@ async function copyStoreLink() {
   border:1px solid rgb(var(--border));
   border-radius:1.7rem;
   padding:1.2rem;
-  background:rgba(var(--card),.84);
+  background:rgb(var(--surface)/.84);
   box-shadow:0 18px 60px rgba(0,0,0,.08);
 }
 .step-number{
@@ -376,9 +376,9 @@ async function copyStoreLink() {
   display:grid;
   place-items:center;
   background:
-    radial-gradient(circle at 50% 30%, rgba(var(--primary),.18), transparent 45%),
-    rgba(var(--surface),.72);
-  border:1px dashed rgba(var(--primary),.35);
+    radial-gradient(circle at 50% 30%, rgb(var(--primary)/.18), transparent 45%),
+    rgb(var(--surface)/.72);
+  border:1px dashed rgb(var(--primary)/.35);
 }
 .mini-phone,.share-sheet,.home-card{
   display:grid;
@@ -396,7 +396,7 @@ async function copyStoreLink() {
   width:72px;
   height:8px;
   border-radius:999px;
-  background:rgba(var(--primary),.22);
+  background:rgb(var(--primary)/.22);
 }
 .step-illustration svg{ font-size:2.1rem; color:rgb(var(--primary)); }
 .app-icon-preview{
@@ -430,7 +430,7 @@ async function copyStoreLink() {
   border:1px solid rgb(var(--border));
   border-radius:1.7rem;
   padding:1.3rem;
-  background:rgba(var(--card),.78);
+  background:rgb(var(--surface)/.78);
 }
 .ios-tips h2{ font-weight:1000; font-size:1.3rem; margin-bottom:1rem; }
 .tips-grid{

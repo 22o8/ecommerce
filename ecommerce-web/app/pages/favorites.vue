@@ -67,7 +67,7 @@ watch(
 .favorites-page{ min-height: calc(100vh - 120px); }
 .favorites-panel{
   border-radius: 28px;
-  border: 1px solid rgba(var(--border), .95);
+  border: 1px solid rgb(var(--border)/.95);
   background: rgb(var(--surface));
   box-shadow: 0 18px 46px rgba(0,0,0,.08);
 }
@@ -76,7 +76,7 @@ watch(
   box-shadow: 0 24px 60px rgba(232, 91, 154, .10), 0 10px 28px rgba(24,24,24,.05);
 }
 :global(html.theme-dark) .favorites-panel{
-  background: linear-gradient(180deg, rgba(var(--surface-rgb), .98), rgba(var(--surface-2-rgb), .88));
+  background: linear-gradient(180deg, rgb(var(--surface-rgb)/.98), rgb(var(--surface-2-rgb)/.88));
   box-shadow: 0 18px 50px rgba(0,0,0,.28);
 }
 </style>

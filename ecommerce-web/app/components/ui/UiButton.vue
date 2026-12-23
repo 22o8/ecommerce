@@ -23,9 +23,9 @@ const classes = computed(() => {
   // Primary: يظل واضح في كلا الثيمين
   if (props.variant === 'primary') return `${base} bg-[rgb(var(--primary))] text-[rgb(var(--on-primary))] border-transparent hover:opacity-95`
   // Secondary: سطح + حد واضح
-  if (props.variant === 'secondary') return `${base} bg-surface-2 hover:bg-[rgba(var(--text),.06)]`
+  if (props.variant === 'secondary') return `${base} bg-surface-2 hover:bg-[rgb(var(--text)/.06)]`
   // Ghost: شفاف لكن بحد واضح
-  if (props.variant === 'ghost') return `border border-app bg-transparent text-app hover:bg-[rgba(var(--text),.06)]`
+  if (props.variant === 'ghost') return `border border-app bg-transparent text-app hover:bg-[rgb(var(--text)/.06)]`
   if (props.variant === 'danger') return `${base} bg-[rgb(var(--danger))] text-white hover:opacity-95`
   return base
 })

@@ -591,13 +591,13 @@ onMounted(async () => {
 .admin-product-form-page :deep(.form-shell),
 .admin-product-form-page :deep(.side-shell){
   border-radius: 28px;
-  border: 1px solid rgba(var(--border), .95);
-  background: linear-gradient(180deg, rgba(var(--surface-rgb), .97), rgba(var(--surface-rgb), .90));
+  border: 1px solid rgb(var(--border)/.95);
+  background: linear-gradient(180deg, rgb(var(--surface-rgb)/.97), rgb(var(--surface-rgb)/.90));
   box-shadow: 0 22px 60px rgba(12, 16, 32, .14);
 }
 .admin-product-form-page :deep(.form-shell > div:first-child),
 .admin-product-form-page :deep(.side-shell > div:first-child){
-  border-bottom-color: rgba(var(--border), .85);
+  border-bottom-color: rgb(var(--border)/.85);
 }
 .admin-product-form-page :deep(input),
 .admin-product-form-page :deep(select),

@@ -77,7 +77,7 @@ const instagramUrl = String((config.public as any).instagramUrl || '')
   width: 2.85rem;
   height: 2.85rem;
   border-radius: 999px;
-  border: 1px dashed rgba(var(--border), .55);
+  border: 1px dashed rgb(var(--border)/.55);
   opacity: .35;
 }
 </style>

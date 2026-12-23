@@ -13,11 +13,11 @@
 
       <div class="mt-6 grid gap-6 md:grid-cols-[220px,1fr]">
         <!-- Logo upload -->
-        <div class="rounded-2xl border border-[rgba(var(--border),0.9)] bg-[rgba(var(--surface),0.95)] p-4">
+        <div class="rounded-2xl border border-[rgb(var(--border)/0.9)] bg-[rgb(var(--surface)/0.95)] p-4">
           <div class="font-extrabold rtl-text">{{ t('admin.logo') }}</div>
           <div class="admin-muted text-sm rtl-text mt-1">{{ t('admin.logoHint') }}</div>
 
-          <div class="mt-4 w-full aspect-square rounded-2xl overflow-hidden border border-[rgba(var(--border),0.9)] bg-[rgba(var(--surface-2),0.65)] flex items-center justify-center">
+          <div class="mt-4 w-full aspect-square rounded-2xl overflow-hidden border border-[rgb(var(--border)/0.9)] bg-[rgb(var(--surface-2)/0.65)] flex items-center justify-center">
             <SmartImage v-if="logoPreview" :src="logoPreview" :alt="name" class="w-full h-full object-cover" />
             <div v-else class="text-xs admin-muted">LOGO</div>
           </div>

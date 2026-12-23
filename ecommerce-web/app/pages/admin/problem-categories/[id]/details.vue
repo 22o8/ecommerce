@@ -278,7 +278,7 @@ onMounted(loadAll)
 
 <style scoped>
 .problem-details-page {
-  --soft-border: rgba(var(--border), 0.9);
+  --soft-border: rgb(var(--border)/0.9);
 }
 .admin-page-hero {
   display: flex;
@@ -286,7 +286,7 @@ onMounted(loadAll)
   justify-content: space-between;
   gap: 1rem;
   border: 1px solid var(--soft-border);
-  background: linear-gradient(135deg, rgba(var(--surface), 0.94), rgba(var(--surface-2), 0.74));
+  background: linear-gradient(135deg, rgb(var(--surface)/0.94), rgb(var(--surface-2)/0.74));
   border-radius: 2rem;
   padding: 1.25rem;
   box-shadow: var(--shadow-soft);
@@ -319,7 +319,7 @@ onMounted(loadAll)
   height: .55rem;
   border-radius: 999px;
   background: rgb(var(--primary));
-  box-shadow: 0 0 0 5px rgba(var(--primary), .12);
+  box-shadow: 0 0 0 5px rgb(var(--primary)/.12);
 }
 .info-box {
   border: 1px solid var(--soft-border);
@@ -396,8 +396,8 @@ onMounted(loadAll)
 }
 .filter-tabs button.is-active {
   color: rgb(var(--text));
-  border-color: rgba(var(--primary), .5);
-  background: rgba(var(--primary), .12);
+  border-color: rgb(var(--primary)/.5);
+  background: rgb(var(--primary)/.12);
 }
 .details-group {
   border: 1px solid var(--soft-border);
@@ -441,7 +441,7 @@ onMounted(loadAll)
   transition: .2s ease;
 }
 .child-card:hover {
-  border-color: rgba(var(--primary), .45);
+  border-color: rgb(var(--primary)/.45);
   transform: translateY(-1px);
 }
 .child-card__media {

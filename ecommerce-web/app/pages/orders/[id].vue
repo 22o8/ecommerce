@@ -13,7 +13,7 @@
       </div>
     </div>
 
-    <div v-else-if="error" class="card-soft p-6 border" :style="{ borderColor: 'rgba(var(--danger),.35)', background: 'rgba(var(--danger),.08)' }">
+    <div v-else-if="error" class="card-soft p-6 border" :style="{ borderColor: 'rgb(var(--danger)/.35)', background: 'rgb(var(--danger)/.08)' }">
       <div class="font-bold rtl-text">{{ t('error') }}</div>
       <div class="text-sm rtl-text mt-1">{{ error }}</div>
     </div>

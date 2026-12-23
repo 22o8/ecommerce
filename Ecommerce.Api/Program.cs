@@ -1,4 +1,5 @@
-using System.Text;
+using System.Security.Claims;
+using Ecommerce.Api.Infrastructure.Auth;
 using Ecommerce.Api.Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -185,16 +186,8 @@ builder.Services.AddCors(opt =>
 // JWT Auth
 // ============================
 
-var jwtKey =
-    config["Jwt:Key"]
-    ?? config["JWT_SECRET"]
-    ?? config["JWT_KEY"]
-    ?? Environment.GetEnvironmentVariable("JWT_SECRET")
-    ?? Environment.GetEnvironmentVariable("JWT_KEY")
-    ?? Environment.GetEnvironmentVariable("Jwt__Key")
-    ?? "DEV_ONLY_CHANGE_ME";
-
-var keyBytes = Encoding.UTF8.GetBytes(jwtKey);
+var signingKey = JwtSigningKey.Resolve(config);
+builder.Services.AddSingleton(signingKey);
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -204,8 +197,20 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateIssuer = false,
             ValidateAudience = false,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(keyBytes),
+            IssuerSigningKey = signingKey.Key,
             ClockSkew = TimeSpan.Zero
+        };
+        options.Events = new JwtBearerEvents
+        {
+            // التوكن يبقى صالح 7 أيام، لذلك نرفضه إذا الحساب انحذف.
+            OnTokenValidated = async ctx =>
+            {
+                var idStr = ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                var db = ctx.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var active = Guid.TryParse(idStr, out var id)
+                    && await db.Users.AnyAsync(u => u.Id == id && u.PasswordHash != "", ctx.HttpContext.RequestAborted);
+                if (!active) ctx.Fail("Account no longer exists.");
+            }
         };
     });
 

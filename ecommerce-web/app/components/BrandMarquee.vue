@@ -106,15 +106,15 @@ const loop = computed(() => [...clean.value, ...clean.value])
   width:74px;
   height:74px;
   border-radius:9999px;
-  border:1px solid rgba(var(--border),.9);
-  background: linear-gradient(180deg, rgba(var(--surface-1), .98), rgba(var(--surface-2), .82));
+  border:1px solid rgb(var(--border)/.9);
+  background: linear-gradient(180deg, rgb(var(--surface)/.98), rgb(var(--surface-2)/.82));
   box-shadow: 0 10px 28px rgba(0,0,0,.10);
   transition: transform .18s ease, border-color .2s ease, box-shadow .2s ease;
   text-decoration:none;
 }
 .brand-pill:hover{
   transform: translateY(-2px) scale(1.03);
-  border-color: rgba(var(--primary), .5);
+  border-color: rgb(var(--primary)/.5);
   box-shadow: 0 14px 34px rgba(0,0,0,.14);
 }
 .brand-pill__img-wrap{
@@ -135,7 +135,7 @@ const loop = computed(() => [...clean.value, ...clean.value])
   width:54px;
   height:54px;
   border-radius:16px;
-  background: rgba(var(--primary), .14);
+  background: rgb(var(--primary)/.14);
   color: rgb(var(--text));
   font-weight: 900;
 }

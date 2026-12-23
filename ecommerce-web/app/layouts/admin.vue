@@ -197,10 +197,10 @@ const safeAreaTopStyle = computed(() => ({
 }
 .admin-sidebar-shell{
   overflow:hidden;
-  border-inline-end: 1px solid rgba(var(--border), .95);
+  border-inline-end: 1px solid rgb(var(--border)/.95);
   background:
-    linear-gradient(180deg, rgba(var(--surface-rgb), .98), rgba(var(--surface-rgb), .92)),
-    radial-gradient(circle at top, rgba(var(--primary), .10), transparent 42%);
+    linear-gradient(180deg, rgb(var(--surface-rgb)/.98), rgb(var(--surface-rgb)/.92)),
+    radial-gradient(circle at top, rgb(var(--primary)/.10), transparent 42%);
   border-radius: 30px;
 }
 .admin-sidebar-shell::before{
@@ -220,8 +220,8 @@ const safeAreaTopStyle = computed(() => ({
   border-radius: 30px;
   pointer-events:none;
   background-image:
-    linear-gradient(rgba(var(--border), .22) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(var(--border), .18) 1px, transparent 1px);
+    linear-gradient(rgb(var(--border)/.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--border)/.18) 1px, transparent 1px);
   background-size: 100% 84px, 84px 100%;
   mask-image: linear-gradient(180deg, rgba(0,0,0,.22), transparent 22%, transparent 78%, rgba(0,0,0,.12));
   opacity:.22;
@@ -233,8 +233,8 @@ const safeAreaTopStyle = computed(() => ({
   gap:.8rem;
   padding: 1rem 1.05rem;
   border-radius: 1.35rem;
-  border:1px solid rgba(var(--border), .92);
-  background: linear-gradient(180deg, rgba(var(--surface-2-rgb), .92), rgba(var(--surface-rgb), .88));
+  border:1px solid rgb(var(--border)/.92);
+  background: linear-gradient(180deg, rgb(var(--surface-2-rgb)/.92), rgb(var(--surface-rgb)/.88));
   box-shadow: 0 14px 34px rgba(8,10,20,.08);
   transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
 }
@@ -245,18 +245,18 @@ const safeAreaTopStyle = computed(() => ({
   inset-inline-end: 12px;
   bottom:0;
   height:1px;
-  background: linear-gradient(90deg, transparent, rgba(var(--border), .55), transparent);
+  background: linear-gradient(90deg, transparent, rgb(var(--border)/.55), transparent);
 }
 .admin-link:hover{
   transform: translateY(-1px);
-  border-color: rgba(var(--primary), .24);
-  box-shadow: 0 18px 38px rgba(var(--primary), .08);
+  border-color: rgb(var(--primary)/.24);
+  box-shadow: 0 18px 38px rgb(var(--primary)/.08);
 }
 .router-link-active{
-  background: linear-gradient(180deg, rgba(var(--primary), .18), rgba(var(--primary), .11));
-  border-color: rgba(var(--primary), .42);
+  background: linear-gradient(180deg, rgb(var(--primary)/.18), rgb(var(--primary)/.11));
+  border-color: rgb(var(--primary)/.42);
   color: rgb(var(--fg));
-  box-shadow: 0 18px 40px rgba(var(--primary), .14);
+  box-shadow: 0 18px 40px rgb(var(--primary)/.14);
 }
 .router-link-active::before{
   content:'';

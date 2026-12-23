@@ -340,7 +340,7 @@ onMounted(load)
 
 <style scoped>
 .admin-problem-category-page {
-  --soft-border: rgba(var(--border), 0.9);
+  --soft-border: rgb(var(--border)/0.9);
 }
 .admin-page-hero {
   display: flex;
@@ -348,7 +348,7 @@ onMounted(load)
   justify-content: space-between;
   gap: 1rem;
   border: 1px solid var(--soft-border);
-  background: linear-gradient(135deg, rgba(var(--surface), 0.94), rgba(var(--surface-2), 0.74));
+  background: linear-gradient(135deg, rgb(var(--surface)/0.94), rgb(var(--surface-2)/0.74));
   border-radius: 2rem;
   padding: 1.25rem;
   box-shadow: var(--shadow-soft);
@@ -370,7 +370,7 @@ onMounted(load)
   height: .55rem;
   border-radius: 999px;
   background: rgb(var(--primary));
-  box-shadow: 0 0 0 5px rgba(var(--primary), .12);
+  box-shadow: 0 0 0 5px rgb(var(--primary)/.12);
 }
 .info-box {
   border: 1px solid var(--soft-border);
@@ -442,12 +442,12 @@ onMounted(load)
   background: rgb(var(--muted));
 }
 .detail-switch.is-on {
-  border-color: rgba(var(--primary), .45);
-  background: rgba(var(--primary), .08);
+  border-color: rgb(var(--primary)/.45);
+  background: rgb(var(--primary)/.08);
 }
 .detail-switch.is-on .detail-switch__mark {
   background: rgb(var(--primary));
-  box-shadow: 0 0 0 6px rgba(var(--primary), .14);
+  box-shadow: 0 0 0 6px rgb(var(--primary)/.14);
 }
 .detail-switch strong,
 .detail-switch small {
@@ -480,8 +480,8 @@ onMounted(load)
 }
 .filter-tabs button.is-active {
   color: rgb(var(--text));
-  border-color: rgba(var(--primary), .5);
-  background: rgba(var(--primary), .12);
+  border-color: rgb(var(--primary)/.5);
+  background: rgb(var(--primary)/.12);
 }
 .category-group {
   border: 1px solid var(--soft-border);
@@ -529,11 +529,11 @@ onMounted(load)
   transition: .2s ease;
 }
 .category-admin-card:hover {
-  border-color: rgba(var(--primary), .45);
+  border-color: rgb(var(--primary)/.45);
   transform: translateY(-1px);
 }
 .category-admin-card.has-detail {
-  background: linear-gradient(135deg, rgba(var(--primary), .1), rgb(var(--surface-2)) 45%);
+  background: linear-gradient(135deg, rgb(var(--primary)/.1), rgb(var(--surface-2)) 45%);
 }
 .category-admin-card__media {
   width: 5.25rem;
@@ -617,8 +617,8 @@ onMounted(load)
 }
 .action-link--primary {
   color: rgb(var(--text));
-  border-color: rgba(var(--primary), .45);
-  background: rgba(var(--primary), .12);
+  border-color: rgb(var(--primary)/.45);
+  background: rgb(var(--primary)/.12);
 }
 .action-link:hover {
   transform: translateY(-1px);

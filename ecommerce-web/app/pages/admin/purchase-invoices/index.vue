@@ -311,8 +311,8 @@ fetchInvoices()
 <style scoped>
 .purchase-admin-page{ display:grid; gap:18px; }
 .admin-hero-card,.rules-card,.toolbar-card,.invoices-card,.stat-card{
-  border:1px solid rgba(var(--border),.95);
-  background:linear-gradient(180deg, rgba(var(--surface-rgb),.97), rgba(var(--surface-rgb),.89));
+  border:1px solid rgb(var(--border)/.95);
+  background:linear-gradient(180deg, rgb(var(--surface-rgb)/.97), rgb(var(--surface-rgb)/.89));
   box-shadow:0 24px 70px rgba(5,8,22,.18);
   border-radius:28px;
   padding:18px;
@@ -327,36 +327,36 @@ h1{ font-size:clamp(28px,4vw,52px); font-weight:1000; line-height:1.05; }
 .rule .iconify{ color:rgb(var(--primary)); font-size:22px; }
 .stats-grid{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
 .stat-card{ display:flex; align-items:center; gap:14px; }
-.stat-card>.iconify{ font-size:28px; width:54px; height:54px; padding:13px; border-radius:18px; background:rgba(var(--primary),.16); color:rgb(var(--primary)); }
+.stat-card>.iconify{ font-size:28px; width:54px; height:54px; padding:13px; border-radius:18px; background:rgb(var(--primary)/.16); color:rgb(var(--primary)); }
 .stat-card.success>.iconify{ background:rgba(16,185,129,.16); color:rgb(16,185,129); }
 .stat-card.warning>.iconify{ background:rgba(245,158,11,.16); color:rgb(245,158,11); }
 .stat-card.profit>.iconify{ background:rgba(59,130,246,.16); color:rgb(59,130,246); }
 .stat-card strong{ display:block; font-size:24px; font-weight:1000; }
 .stat-card span{ color:rgb(var(--muted)); font-size:13px; }
 .toolbar-card{ display:grid; grid-template-columns:minmax(0,1fr) 220px auto; gap:12px; }
-.admin-control{ height:48px; border-radius:16px; border:1px solid rgba(var(--border),.95); background:rgba(var(--surface-2-rgb),.9); color:rgb(var(--fg)); padding:0 14px; outline:none; }
-.admin-control:focus{ border-color:rgba(var(--primary),.65); box-shadow:0 0 0 4px rgba(var(--primary),.11); }
-.btn{ height:44px; display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:16px; padding:0 16px; border:1px solid rgba(var(--border),.95); background:rgba(var(--surface-2-rgb),.95); color:rgb(var(--fg)); font-weight:900; transition:.18s ease; }
+.admin-control{ height:48px; border-radius:16px; border:1px solid rgb(var(--border)/.95); background:rgb(var(--surface-2-rgb)/.9); color:rgb(var(--fg)); padding:0 14px; outline:none; }
+.admin-control:focus{ border-color:rgb(var(--primary)/.65); box-shadow:0 0 0 4px rgb(var(--primary)/.11); }
+.btn{ height:44px; display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:16px; padding:0 16px; border:1px solid rgb(var(--border)/.95); background:rgb(var(--surface-2-rgb)/.95); color:rgb(var(--fg)); font-weight:900; transition:.18s ease; }
 .btn:hover{ transform:translateY(-1px); }
-.btn.primary{ background:linear-gradient(135deg, rgba(var(--primary),.95), rgba(var(--primary),.7)); border-color:rgba(var(--primary),.55); color:white; }
+.btn.primary{ background:linear-gradient(135deg, rgb(var(--primary)/.95), rgb(var(--primary)/.7)); border-color:rgb(var(--primary)/.55); color:white; }
 .btn.success{ border-color:rgba(16,185,129,.45); background:rgba(16,185,129,.14); color:rgb(16,185,129); }
 .btn.danger{ border-color:rgba(239,68,68,.45); background:rgba(239,68,68,.14); color:rgb(248,113,113); }
 .btn.danger-outline{ border-color:rgba(239,68,68,.34); background:transparent; color:rgb(248,113,113); }
-.btn.ghost{ background:rgba(var(--surface-2-rgb),.85); }
+.btn.ghost{ background:rgb(var(--surface-2-rgb)/.85); }
 .invoices-card{ display:grid; gap:14px; }
-.invoice-row{ display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:16px; padding:16px; border:1px solid rgba(var(--border),.88); border-radius:24px; background:rgba(var(--surface-2-rgb),.62); }
+.invoice-row{ display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:16px; padding:16px; border:1px solid rgb(var(--border)/.88); border-radius:24px; background:rgb(var(--surface-2-rgb)/.62); }
 .topline{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; }
 .code{ font-family:ui-monospace, SFMono-Regular, Menlo, monospace; color:rgb(var(--primary)); font-weight:900; }
 .date{ color:rgb(var(--muted)); font-size:12px; }
 .invoice-row h3{ font-size:20px; font-weight:1000; }
 .customer{ color:rgb(var(--muted)); display:flex; align-items:center; gap:6px; margin-top:6px; }
 .items-list{ display:grid; gap:8px; margin-top:14px; }
-.item-line{ display:grid; grid-template-columns:minmax(0,1fr) 120px 54px 110px; gap:10px; align-items:center; padding:10px 12px; border-radius:16px; background:rgba(var(--surface-rgb),.72); border:1px solid rgba(var(--border),.65); }
+.item-line{ display:grid; grid-template-columns:minmax(0,1fr) 120px 54px 110px; gap:10px; align-items:center; padding:10px 12px; border-radius:16px; background:rgb(var(--surface-rgb)/.72); border:1px solid rgb(var(--border)/.65); }
 .item-line span{ font-weight:900; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .item-line small{ color:rgb(var(--muted)); }
 .item-line strong{ text-align:end; }
 .invoice-side{ display:grid; align-content:start; gap:10px; }
-.money-box{ padding:14px; border-radius:18px; background:rgba(var(--surface-rgb),.78); border:1px solid rgba(var(--border),.72); }
+.money-box{ padding:14px; border-radius:18px; background:rgb(var(--surface-rgb)/.78); border:1px solid rgb(var(--border)/.72); }
 .money-box span{ display:block; color:rgb(var(--muted)); font-size:12px; }
 .money-box strong{ display:block; font-size:24px; font-weight:1000; margin-top:4px; }
 .discount-line,.profit-line,.sold-note{ color:rgb(var(--muted)); font-weight:800; }

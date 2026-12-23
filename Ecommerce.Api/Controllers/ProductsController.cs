@@ -164,24 +164,7 @@ public class ProductsController : ControllerBase
             .ToListAsync();
     }
 
-    private async Task RefreshProductRatingAsync(Guid productId)
-    {
-        var stats = await _db.ProductReviews
-            .Where(x => x.ProductId == productId && x.Status == "Approved")
-            .GroupBy(x => x.ProductId)
-            .Select(g => new
-            {
-                Count = g.Count(),
-                Avg = g.Average(x => (decimal)x.Rating)
-            })
-            .FirstOrDefaultAsync();
-
-        var product = await _db.Products.FirstOrDefaultAsync(x => x.Id == productId);
-        if (product is null) return;
-
-        product.RatingCount = stats?.Count ?? 0;
-        product.RatingAvg = stats == null ? 0m : Math.Round(stats.Avg, 2);
-    }
+    private Task RefreshProductRatingAsync(Guid productId) => ProductRatings.RefreshAsync(_db, productId);
 
     [HttpGet]
     public async Task<IActionResult> GetAll([FromQuery] PublicProductQuery query)

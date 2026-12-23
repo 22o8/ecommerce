@@ -157,9 +157,9 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.activity-card{ border-radius: 28px; border: 1px solid rgba(var(--border), .95); background: rgba(var(--surface-rgb), .86); }
-.admin-input{ min-height: 46px; border-radius: 16px; border: 1px solid rgba(var(--border), .95); background: rgba(var(--surface-rgb), .75); padding: 0 .9rem; outline: none; }
-.activity-row{ border:1px solid rgba(var(--border), .9); background: rgba(var(--surface-2-rgb), .55); border-radius: 22px; padding: 1rem; }
-.activity-icon{ width: 42px; height: 42px; border-radius: 16px; display:grid; place-items:center; background: rgba(var(--primary), .18); color: rgb(var(--primary)); flex-shrink: 0; }
-.activity-badge{ border:1px solid rgba(var(--border), .8); border-radius: 999px; padding: .18rem .55rem; font-size: .75rem; color: rgb(var(--muted-2)); }
+.activity-card{ border-radius: 28px; border: 1px solid rgb(var(--border)/.95); background: rgb(var(--surface-rgb)/.86); }
+.admin-input{ min-height: 46px; border-radius: 16px; border: 1px solid rgb(var(--border)/.95); background: rgb(var(--surface-rgb)/.75); padding: 0 .9rem; outline: none; }
+.activity-row{ border:1px solid rgb(var(--border)/.9); background: rgb(var(--surface-2-rgb)/.55); border-radius: 22px; padding: 1rem; }
+.activity-icon{ width: 42px; height: 42px; border-radius: 16px; display:grid; place-items:center; background: rgb(var(--primary)/.18); color: rgb(var(--primary)); flex-shrink: 0; }
+.activity-badge{ border:1px solid rgb(var(--border)/.8); border-radius: 999px; padding: .18rem .55rem; font-size: .75rem; color: rgb(var(--muted-2)); }
 </style>

@@ -357,11 +357,11 @@ onMounted(load)
 </script>
 <style scoped>
 .coupons-admin-page{ --coupon-shadow: 0 26px 84px rgba(12,16,32,.16); }
-.coupons-hero,.panel-shell{ position:relative; overflow:hidden; border-radius:30px; border:1px solid rgba(var(--border), .95); background:linear-gradient(180deg, rgba(var(--surface-rgb), .97), rgba(var(--surface-rgb), .90)); box-shadow:var(--coupon-shadow); }
-.coupons-hero::before,.panel-shell::before{ content:''; position:absolute; inset:0; pointer-events:none; background-image: linear-gradient(rgba(var(--border), .18) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--border), .14) 1px, transparent 1px); background-size: 100% 84px, 84px 100%; mask-image: linear-gradient(180deg, rgba(0,0,0,.18), transparent 18%, transparent 82%, rgba(0,0,0,.14)); opacity:.22; }
+.coupons-hero,.panel-shell{ position:relative; overflow:hidden; border-radius:30px; border:1px solid rgb(var(--border)/.95); background:linear-gradient(180deg, rgb(var(--surface-rgb)/.97), rgb(var(--surface-rgb)/.90)); box-shadow:var(--coupon-shadow); }
+.coupons-hero::before,.panel-shell::before{ content:''; position:absolute; inset:0; pointer-events:none; background-image: linear-gradient(rgb(var(--border)/.18) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--border)/.14) 1px, transparent 1px); background-size: 100% 84px, 84px 100%; mask-image: linear-gradient(180deg, rgba(0,0,0,.18), transparent 18%, transparent 82%, rgba(0,0,0,.14)); opacity:.22; }
 .coupons-hero > *, .panel-shell > *{ position:relative; z-index:1; }
-.coupons-hero::after{ content:''; position:absolute; inset:auto auto -100px -40px; width:260px; height:260px; border-radius:999px; background:radial-gradient(circle, rgba(var(--primary), .16), transparent 68%); pointer-events:none; }
-.coupon-stat-card{ border-radius:22px; border:1px solid rgba(var(--border), .92); background:rgba(var(--surface-2-rgb), .88); padding:14px 16px; min-width:120px; }
+.coupons-hero::after{ content:''; position:absolute; inset:auto auto -100px -40px; width:260px; height:260px; border-radius:999px; background:radial-gradient(circle, rgb(var(--primary)/.16), transparent 68%); pointer-events:none; }
+.coupon-stat-card{ border-radius:22px; border:1px solid rgb(var(--border)/.92); background:rgb(var(--surface-2-rgb)/.88); padding:14px 16px; min-width:120px; }
 .coupon-stat-card__label{ font-size:12px; color:rgb(var(--muted)); font-weight:800; }
 .coupon-stat-card__value{ font-size:2rem; line-height:1; font-weight:1000; margin-top:8px; }
 @media (max-width:768px){ .coupons-hero,.panel-shell{ border-radius:22px !important; } .coupons-hero::before,.panel-shell::before{ display:none; } }

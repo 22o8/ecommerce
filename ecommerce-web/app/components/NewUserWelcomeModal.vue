@@ -95,7 +95,7 @@ onBeforeUnmount(() => {
 .new-user-welcome__body p{margin:0 auto;color:#d8deec;line-height:1.85;max-width:28rem;font-weight:800;}
 .new-user-welcome__rewards{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;margin-top:1rem;}
 .new-user-welcome__rewards span{border-radius:999px;padding:.5rem .85rem;background:rgba(16,185,129,.16);color:#34d399;font-weight:1000;}
-.new-user-welcome__action{margin-top:1.15rem;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:999px;background:rgb(var(--primary));color:#080b12;padding:.85rem 1.35rem;font-weight:1000;box-shadow:0 16px 35px rgba(var(--primary),.25);}
+.new-user-welcome__action{margin-top:1.15rem;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:999px;background:rgb(var(--primary));color:#080b12;padding:.85rem 1.35rem;font-weight:1000;box-shadow:0 16px 35px rgb(var(--primary)/.25);}
 .welcome-pop-enter-active,.welcome-pop-leave-active{transition:.22s ease;}
 .welcome-pop-enter-from,.welcome-pop-leave-to{opacity:0;transform:scale(.98);}
 @media(max-width:640px){.new-user-welcome__card{border-radius:26px}.new-user-welcome__body{padding:1.25rem}.new-user-welcome__media,.new-user-welcome__media img,.new-user-welcome__media video{max-height:240px}}

@@ -76,7 +76,7 @@ useAdvancedSeo({ title: 'براندات العناية الكورية', descript
 
 <style scoped>
 .brands-hero, .brands-search-panel, .brand-list-card{
-  border:1px solid rgba(var(--border), .95);
+  border:1px solid rgb(var(--border)/.95);
   background: rgb(var(--surface));
 }
 .brands-search-input{ min-height: 52px; }
@@ -86,15 +86,15 @@ useAdvancedSeo({ title: 'براندات العناية الكورية', descript
 }
 .brand-list-card:hover{
   transform: translateY(-4px);
-  border-color: rgba(var(--primary), .30);
+  border-color: rgb(var(--primary)/.30);
 }
 .brand-list-card__logo{
   width:72px; height:72px; border-radius:22px; overflow:hidden; flex:0 0 auto;
-  display:grid; place-items:center; border:1px solid rgba(var(--border), .95); background: rgb(var(--surface-2));
+  display:grid; place-items:center; border:1px solid rgb(var(--border)/.95); background: rgb(var(--surface-2));
 }
 .brand-list-card__arrow{
   width:44px; height:44px; border-radius:999px; display:grid; place-items:center; flex:0 0 auto;
-  border:1px solid rgba(var(--border), .95); background: rgba(var(--surface-rgb), .8); color: rgb(var(--text)); font-weight:900;
+  border:1px solid rgb(var(--border)/.95); background: rgb(var(--surface-rgb)/.8); color: rgb(var(--text)); font-weight:900;
 }
 :global(html.theme-light) .brands-hero,
 :global(html.theme-light) .brands-search-panel,
@@ -105,7 +105,7 @@ useAdvancedSeo({ title: 'براندات العناية الكورية', descript
 :global(html.theme-dark) .brands-hero,
 :global(html.theme-dark) .brands-search-panel,
 :global(html.theme-dark) .brand-list-card{
-  background: linear-gradient(180deg, rgba(var(--surface-rgb), .98), rgba(var(--surface-2-rgb), .88));
+  background: linear-gradient(180deg, rgb(var(--surface-rgb)/.98), rgb(var(--surface-2-rgb)/.88));
   box-shadow: 0 18px 46px rgba(0,0,0,.26);
 }
 </style>

@@ -5,14 +5,14 @@
       <div class="p-6 sm:p-8 lg:p-10 flex flex-col sm:flex-row gap-6 sm:items-center">
         <div class="brand-logo-shell">
           <SmartImage v-if="brandLogo" :src="brandLogo" :alt="brand?.name" class="w-full h-full object-contain p-2" />
-          <div v-else class="text-xs text-[rgba(var(--muted),0.85)]">Logo</div>
+          <div v-else class="text-xs text-[rgb(var(--muted)/0.85)]">Logo</div>
         </div>
 
         <div class="min-w-0">
           <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[rgb(var(--text))]">
             {{ brand?.name || slug }}
           </h1>
-          <p class="text-[rgba(var(--muted),0.9)] mt-2 max-w-2xl">
+          <p class="text-[rgb(var(--muted)/0.9)] mt-2 max-w-2xl">
             {{ brand?.description || t('brandPage.defaultDesc') }}
           </p>
         </div>
@@ -48,7 +48,7 @@
       <ProductCard v-for="p in products.items" :key="p.id" :p="p" />
     </div>
 
-    <div v-if="!products.loading && products.items.length === 0" class="mt-10 rounded-2xl border border-[rgba(var(--border),1)] bg-[rgba(var(--surface),0.7)] p-10 text-center text-[rgba(var(--muted),0.95)]">
+    <div v-if="!products.loading && products.items.length === 0" class="mt-10 rounded-2xl border border-[rgb(var(--border)/1)] bg-[rgb(var(--surface)/0.7)] p-10 text-center text-[rgb(var(--muted)/0.95)]">
       {{ t('brandPage.empty') }}
     </div>
   </div>
@@ -119,16 +119,16 @@ watchEffect(() => {
 <style scoped>
 .brand-hero{
   border-radius: 32px;
-  border: 1px solid rgba(var(--border), .96);
-  background: linear-gradient(180deg, rgba(var(--surface-rgb), .96), rgba(var(--surface-2-rgb), .9));
+  border: 1px solid rgb(var(--border)/.96);
+  background: linear-gradient(180deg, rgb(var(--surface-rgb)/.96), rgb(var(--surface-2-rgb)/.9));
   box-shadow: 0 24px 64px rgba(0,0,0,.18);
 }
 .brand-logo-shell{
   width: 104px;
   height: 104px;
   border-radius: 28px;
-  border: 1px solid rgba(var(--border), .96);
-  background: linear-gradient(180deg, rgba(var(--surface-rgb), .94), rgba(var(--surface-2-rgb), .86));
+  border: 1px solid rgb(var(--border)/.96);
+  background: linear-gradient(180deg, rgb(var(--surface-rgb)/.94), rgb(var(--surface-2-rgb)/.86));
   overflow: hidden;
   display:flex;
   align-items:center;

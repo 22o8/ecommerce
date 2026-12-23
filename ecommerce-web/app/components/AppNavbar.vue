@@ -429,16 +429,16 @@ async function logout(){
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(var(--border), .9);
-  background: rgba(var(--surface-rgb), .78);
+  border: 1px solid rgb(var(--border)/.9);
+  background: rgb(var(--surface-rgb)/.78);
   color: rgb(var(--text-strong));
   box-shadow: 0 10px 24px rgba(0,0,0,.12);
   transition: transform .18s ease, border-color .18s ease, background .18s ease;
 }
 .nav-back-btn:hover{
   transform: translateY(-1px);
-  border-color: rgba(var(--primary), .52);
-  background: rgba(var(--primary), .10);
+  border-color: rgb(var(--primary)/.52);
+  background: rgb(var(--primary)/.10);
 }
 .nav-home-link{
   display: inline-flex;
@@ -446,8 +446,8 @@ async function logout(){
   min-height: 2.45rem;
   padding: 0 .85rem;
   border-radius: 999px;
-  border: 1px solid rgba(var(--border), .84);
-  background: rgba(var(--surface-rgb), .62);
+  border: 1px solid rgb(var(--border)/.84);
+  background: rgb(var(--surface-rgb)/.62);
   color: rgb(var(--text-strong));
   font-weight: 900;
   font-size: .92rem;
@@ -456,8 +456,8 @@ async function logout(){
 }
 .nav-home-link:hover{
   transform: translateY(-1px);
-  border-color: rgba(var(--primary), .48);
-  background: rgba(var(--primary), .09);
+  border-color: rgb(var(--primary)/.48);
+  background: rgb(var(--primary)/.09);
 }
 @media (max-width: 640px){
   .nav-home-link{ display:none; }
@@ -470,8 +470,8 @@ async function logout(){
   gap:.55rem;
   min-height:58px;
   border-radius:24px;
-  border:1px solid rgba(var(--border), .92);
-  background:linear-gradient(180deg, rgba(var(--surface-rgb), .98), rgba(var(--surface-2-rgb), .9));
+  border:1px solid rgb(var(--border)/.92);
+  background:linear-gradient(180deg, rgb(var(--surface-rgb)/.98), rgb(var(--surface-2-rgb)/.9));
   padding:.5rem .8rem;
   box-shadow:0 16px 38px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.05);
 }
@@ -482,7 +482,7 @@ async function logout(){
   height:42px;
   border-radius:50%;
   color:rgb(var(--primary));
-  background:rgba(var(--primary), .08);
+  background:rgb(var(--primary)/.08);
 }
 .mobile-search-shell__input{
   width:100%;

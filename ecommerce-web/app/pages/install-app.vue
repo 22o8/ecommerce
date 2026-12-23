@@ -127,7 +127,7 @@ async function installAndroid() {
   display:grid;
   gap:1.25rem;
   background:
-    radial-gradient(circle at 8% 10%, rgba(var(--primary),.22), transparent 30%),
+    radial-gradient(circle at 8% 10%, rgb(var(--primary)/.22), transparent 30%),
     radial-gradient(circle at 90% 75%, rgba(236,72,153,.18), transparent 35%),
     rgb(var(--bg));
   color:rgb(var(--text));
@@ -146,8 +146,8 @@ async function installAndroid() {
   border-radius:2.2rem;
   padding:clamp(1.5rem,4vw,3.5rem);
   background:
-    linear-gradient(135deg, rgba(var(--card),.94), rgba(var(--surface),.78)),
-    radial-gradient(circle at 78% 30%, rgba(var(--primary),.16), transparent 32%);
+    linear-gradient(135deg, rgb(var(--surface)/.94), rgb(var(--surface)/.78)),
+    radial-gradient(circle at 78% 30%, rgb(var(--primary)/.16), transparent 32%);
   box-shadow:0 34px 120px rgba(0,0,0,.20);
 }
 .install-bg-glow{
@@ -159,7 +159,7 @@ async function installAndroid() {
   opacity:.55;
   pointer-events:none;
 }
-.install-bg-glow.one{ background:rgba(var(--primary),.45); inset-block-start:-80px; inset-inline-end:18%; }
+.install-bg-glow.one{ background:rgb(var(--primary)/.45); inset-block-start:-80px; inset-inline-end:18%; }
 .install-bg-glow.two{ background:rgba(236,72,153,.35); inset-block-end:-100px; inset-inline-start:8%; }
 .install-back{
   position:absolute;
@@ -173,7 +173,7 @@ async function installAndroid() {
   padding:0 .95rem;
   border-radius:999px;
   border:1px solid rgb(var(--border));
-  background:rgba(var(--surface),.82);
+  background:rgb(var(--surface)/.82);
   backdrop-filter:blur(16px);
   font-weight:1000;
 }
@@ -184,8 +184,8 @@ async function installAndroid() {
   padding:.45rem .85rem;
   border-radius:999px;
   color:rgb(var(--primary));
-  border:1px solid rgba(var(--primary),.35);
-  background:rgba(var(--primary),.10);
+  border:1px solid rgb(var(--primary)/.35);
+  background:rgb(var(--primary)/.10);
   font-weight:1000;
   margin-bottom:1rem;
 }
@@ -224,11 +224,11 @@ async function installAndroid() {
 .install-primary,.install-card button{
   color:white;
   background:linear-gradient(135deg, rgb(var(--primary)), #ec4899);
-  box-shadow:0 18px 46px rgba(var(--primary),.28);
+  box-shadow:0 18px 46px rgb(var(--primary)/.28);
 }
 .install-secondary,.install-card a{
   color:rgb(var(--text));
-  background:rgba(var(--surface),.86);
+  background:rgb(var(--surface)/.86);
   border-color:rgb(var(--border));
 }
 .install-primary:hover,.install-secondary:hover,.install-card button:hover,.install-card a:hover{
@@ -240,7 +240,7 @@ async function installAndroid() {
   align-items:center;
   gap:.5rem;
   color:rgb(var(--muted));
-  background:rgba(var(--surface),.7);
+  background:rgb(var(--surface)/.7);
   border:1px solid rgb(var(--border));
   border-radius:1rem;
   padding:.8rem 1rem;
@@ -319,7 +319,7 @@ async function installAndroid() {
   border:1px solid rgb(var(--border));
   border-radius:1.6rem;
   padding:1.35rem;
-  background:rgba(var(--card),.82);
+  background:rgb(var(--surface)/.82);
   box-shadow:0 18px 60px rgba(0,0,0,.08);
 }
 .install-card-icon{

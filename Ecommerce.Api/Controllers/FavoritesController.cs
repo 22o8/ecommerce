@@ -53,6 +53,8 @@ public class FavoritesController : ControllerBase
                     p.PriceIqd,
                     p.PriceUsd,
                     p.DiscountPercent,
+                    p.StockQuantity,
+                    p.Category,
                     finalPriceIqd = p.DiscountPercent > 0
                         ? Math.Round(p.PriceIqd * (100m - p.DiscountPercent) / 100m, 2)
                         : p.PriceIqd,

@@ -212,7 +212,7 @@ watch(videoSrc, () => {
 
 <style scoped>
 .intro-page__media,.intro-page__fallback{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border:0; transform:translateZ(0); will-change:transform; backface-visibility:hidden; }
-.intro-page__fallback{ background:radial-gradient(circle at 76% 18%, rgba(var(--primary),.38), transparent 36%), radial-gradient(circle at 18% 76%, rgba(236,72,153,.24), transparent 42%), #050509; }
+.intro-page__fallback{ background:radial-gradient(circle at 76% 18%, rgb(var(--primary)/.38), transparent 36%), radial-gradient(circle at 18% 76%, rgba(236,72,153,.24), transparent 42%), #050509; }
 .intro-page__overlay{ position:absolute; inset:0; background:linear-gradient(90deg, rgba(0,0,0,.90), rgba(0,0,0,.45), rgba(0,0,0,.78)); }
 .intro-page__card{ width:min(94vw,800px); border:1px solid rgba(255,255,255,.15); border-radius:40px; padding:clamp(1.7rem,4vw,3.2rem); background:rgba(8,8,14,.56); backdrop-filter:blur(18px); box-shadow:0 32px 90px rgba(0,0,0,.42); }
 .intro-page__badge{ display:inline-flex; border:1px solid rgba(255,255,255,.18); border-radius:999px; padding:.38rem .75rem; color:rgba(255,255,255,.8); font-size:.75rem; font-weight:900; }
@@ -223,9 +223,9 @@ watch(videoSrc, () => {
 .intro-page__primary{ background:rgb(var(--primary)); color:#050509; }
 .intro-page__ghost{ border:1px solid rgba(255,255,255,.18); color:white; background:rgba(255,255,255,.08); }
 .intro-page__primary:hover,.intro-page__ghost:hover{ transform:translateY(-2px); }
-.intro-install-panel{ margin-top:1.2rem; display:grid; gap:1rem; border:1px solid rgba(255,255,255,.14); border-radius:1.5rem; padding:1rem; background:linear-gradient(135deg, rgba(var(--primary),.16), rgba(255,255,255,.07)); }
+.intro-install-panel{ margin-top:1.2rem; display:grid; gap:1rem; border:1px solid rgba(255,255,255,.14); border-radius:1.5rem; padding:1rem; background:linear-gradient(135deg, rgb(var(--primary)/.16), rgba(255,255,255,.07)); }
 .intro-install-head{ display:flex; gap:.85rem; align-items:center; }
-.intro-install-icon{ flex:0 0 auto; width:2.9rem; height:2.9rem; border-radius:1rem; display:grid; place-items:center; background:rgba(var(--primary),.24); color:rgb(var(--primary)); font-size:1.35rem; }
+.intro-install-icon{ flex:0 0 auto; width:2.9rem; height:2.9rem; border-radius:1rem; display:grid; place-items:center; background:rgb(var(--primary)/.24); color:rgb(var(--primary)); font-size:1.35rem; }
 .intro-install-head strong{ display:block; font-weight:1000; }
 .intro-install-head span:not(.intro-install-icon){ display:block; margin-top:.12rem; color:rgba(255,255,255,.72); font-size:.88rem; line-height:1.7; }
 .intro-install-actions{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }

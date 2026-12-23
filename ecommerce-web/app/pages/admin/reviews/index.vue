@@ -112,5 +112,5 @@ async function deleteReview(r:any) {
 </template>
 
 <style scoped>
-.seo-stat{border:1px solid rgba(var(--border),.9);border-radius:1.25rem;padding:1rem;background:rgba(var(--surface-2-rgb),.72);display:grid;gap:.25rem}.seo-stat b{font-size:1.6rem}.seo-stat span{font-size:.8rem;color:rgb(var(--muted))}.admin-mini{border:1px solid rgba(var(--border),.9);border-radius:999px;padding:.45rem .8rem;font-size:.8rem;font-weight:900;background:rgba(var(--surface-rgb),.8)}.admin-mini.danger{color:rgb(var(--danger))}
+.seo-stat{border:1px solid rgb(var(--border)/.9);border-radius:1.25rem;padding:1rem;background:rgb(var(--surface-2-rgb)/.72);display:grid;gap:.25rem}.seo-stat b{font-size:1.6rem}.seo-stat span{font-size:.8rem;color:rgb(var(--muted))}.admin-mini{border:1px solid rgb(var(--border)/.9);border-radius:999px;padding:.45rem .8rem;font-size:.8rem;font-weight:900;background:rgb(var(--surface-rgb)/.8)}.admin-mini.danger{color:rgb(var(--danger))}
 </style>

@@ -48,7 +48,7 @@
           <div class="text-right rtl-text">{{ t('common.actions') }}</div>
         </div>
 
-        <div v-if="selectedIds.length" class="px-4 py-3 flex items-center justify-between border-b border-[rgba(var(--border),0.9)]">
+        <div v-if="selectedIds.length" class="px-4 py-3 flex items-center justify-between border-b border-[rgb(var(--border)/0.9)]">
           <div class="text-sm admin-muted rtl-text">
             {{ (t('common.selected') || 'المحدد') }}: <span class="font-semibold">{{ selectedIds.length }}</span>
           </div>

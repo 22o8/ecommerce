@@ -330,8 +330,8 @@ onMounted(refresh)
   height: 60px;
   overflow: hidden;
   border-radius: 18px;
-  border: 1px solid rgba(var(--border),0.9);
-  background: rgba(var(--surface-2),0.65);
+  border: 1px solid rgb(var(--border)/0.9);
+  background: rgb(var(--surface-2)/0.65);
 }
 .status-pill{
   white-space: nowrap;
@@ -348,7 +348,7 @@ onMounted(refresh)
 .status-pill.inactive{
   background: rgba(255,255,255,.04);
   color: rgb(var(--muted));
-  border: 1px solid rgba(var(--border),0.9);
+  border: 1px solid rgb(var(--border)/0.9);
 }
 .brand-skeleton{
   height: 172px;

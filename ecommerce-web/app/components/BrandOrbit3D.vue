@@ -213,7 +213,7 @@ onBeforeUnmount(() => {
 
 .orbit-toggle{
   border: 1px solid rgb(var(--border));
-  background: rgba(var(--surface-rgb), .72);
+  background: rgb(var(--surface-rgb)/.72);
   color: rgb(var(--text));
   padding: 8px 12px;
   border-radius: 9999px;
@@ -222,11 +222,11 @@ onBeforeUnmount(() => {
   box-shadow: var(--shadow-card);
   transition: transform 160ms ease, background 160ms ease;
 }
-.orbit-toggle:hover{ transform: translateY(-1px); background: rgba(var(--surface-rgb), .9); }
+.orbit-toggle:hover{ transform: translateY(-1px); background: rgb(var(--surface-rgb)/.9); }
 
 .orbit-hint{
   font-size: 12px;
-  color: rgba(var(--muted), .95);
+  color: rgb(var(--muted)/.95);
 }
 
 .orbit-scene{
@@ -264,7 +264,7 @@ onBeforeUnmount(() => {
   height: 76px;
   border-radius: 9999px;
   border: 1px solid rgb(var(--border));
-  background: rgba(var(--surface-rgb), .96);
+  background: rgb(var(--surface-rgb)/.96);
   box-shadow: var(--shadow-card);
   display: grid;
   place-items: center;
@@ -292,7 +292,7 @@ onBeforeUnmount(() => {
 
 .orbit-fallback{
   font-size: 12px;
-  color: rgba(var(--muted), .95);
+  color: rgb(var(--muted)/.95);
 }
 
 @media (prefers-reduced-motion: reduce){
@@ -332,7 +332,7 @@ onBeforeUnmount(() => {
 .brand-name{
   font-size: 12px;
   font-weight: 700;
-  color: rgba(var(--text), .92);
+  color: rgb(var(--text)/.92);
   text-align: center;
   max-width: 104px;
   overflow: hidden;

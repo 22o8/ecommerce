@@ -75,11 +75,30 @@
         </div>
       </div>
     </div>
+    <div v-if="auth.isAuthed && !auth.isAdmin" class="card-soft p-6 md:p-8">
+      <h2 class="text-xl font-black rtl-text">حذف الحساب</h2>
+      <p class="mt-1 text-sm text-muted rtl-text">
+        يحذف بياناتك الشخصية وتقييماتك ومفضلتك ونقاطك وهداياك نهائياً. لا يمكن التراجع عن هذه الخطوة.
+      </p>
+      <UiButton v-if="!deleteOpen" variant="danger" class="mt-4" @click="deleteOpen = true">
+        <Icon name="mdi:account-remove-outline" class="text-lg" />
+        <span class="rtl-text">أريد حذف حسابي</span>
+      </UiButton>
+      <form v-else class="mt-4 grid gap-3 max-w-md" @submit.prevent="deleteAccount">
+        <UiInput v-model="deletePassword" type="password" autocomplete="current-password" label="اكتب كلمة المرور للتأكيد" class="keep-ltr" />
+        <div class="flex flex-wrap gap-2">
+          <UiButton type="submit" variant="danger" :loading="deleting" :disabled="!deletePassword">حذف حسابي نهائياً</UiButton>
+          <UiButton variant="secondary" :disabled="deleting" @click="cancelDelete">إلغاء</UiButton>
+        </div>
+        <p v-if="deleteError" class="text-sm rtl-text text-[rgb(var(--danger))]">{{ deleteError }}</p>
+      </form>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import UiButton from '~/components/ui/UiButton.vue'
+import UiInput from '~/components/ui/UiInput.vue'
 const api = useApi()
 const auth = useAuthStore()
 const loading = ref(false)
@@ -91,5 +110,32 @@ async function load(){
   try { wallet.value = await api.get('/wallet/me') }
   finally { loading.value = false }
 }
+
+const deleteOpen = ref(false)
+const deletePassword = ref('')
+const deleting = ref(false)
+const deleteError = ref('')
+
+function cancelDelete() {
+  deleteOpen.value = false
+  deletePassword.value = ''
+  deleteError.value = ''
+}
+
+async function deleteAccount() {
+  if (deleting.value || !deletePassword.value) return
+  deleting.value = true
+  deleteError.value = ''
+  try {
+    await api.post('/auth/account/delete', { password: deletePassword.value })
+    await auth.logout()
+    await navigateTo('/')
+  } catch (e: any) {
+    deleteError.value = e?.data?.message || e?.message || 'تعذر حذف الحساب. حاول مرة أخرى.'
+  } finally {
+    deleting.value = false
+  }
+}
+
 onMounted(load)
 </script>

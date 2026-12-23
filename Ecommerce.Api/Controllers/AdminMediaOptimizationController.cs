@@ -1,5 +1,6 @@
 using Ecommerce.Api.Infrastructure.Data;
 using Ecommerce.Api.Infrastructure.Images;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,6 +9,7 @@ namespace Ecommerce.Api.Controllers;
 [ApiController]
 [Route("api/admin/media-optimization")]
 [Route("api/bff/admin/media-optimization")]
+[Authorize(Roles = "Admin")]
 public sealed class AdminMediaOptimizationController : ControllerBase
 {
     private readonly AppDbContext _db;

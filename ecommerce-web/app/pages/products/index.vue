@@ -304,10 +304,10 @@ useAdvancedSeo({ title: 'منتجات العناية الكورية', descriptio
 <style scoped>
 .products-hero{
   position: relative;
-  border: 1px solid rgba(var(--border), .92);
+  border: 1px solid rgb(var(--border)/.92);
   background:
-    radial-gradient(circle at top right, rgba(var(--primary), .12), transparent 24%),
-    linear-gradient(180deg, rgba(var(--surface-rgb), .98), rgba(var(--surface-2-rgb), .94));
+    radial-gradient(circle at top right, rgb(var(--primary)/.12), transparent 24%),
+    linear-gradient(180deg, rgb(var(--surface-rgb)/.98), rgb(var(--surface-2-rgb)/.94));
   box-shadow: 0 24px 56px rgba(16,24,40,.08);
 }
 .products-summary{
@@ -317,8 +317,8 @@ useAdvancedSeo({ title: 'منتجات العناية الكورية', descriptio
   min-height: 94px;
   padding: 16px;
   border-radius: 22px;
-  border: 1px solid rgba(var(--border), .92);
-  background: rgba(var(--surface-rgb), .82);
+  border: 1px solid rgb(var(--border)/.92);
+  background: rgb(var(--surface-rgb)/.82);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
 }
 .summary-chip__label{
@@ -333,7 +333,7 @@ useAdvancedSeo({ title: 'منتجات العناية الكورية', descriptio
 }
 .products-filters,
 .products-toolbar{
-  border: 1px solid rgba(var(--border), .92);
+  border: 1px solid rgb(var(--border)/.92);
 }
 .filter-label{
   display:block;
@@ -352,8 +352,8 @@ useAdvancedSeo({ title: 'منتجات العناية الكورية', descriptio
   min-height: 46px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid rgba(var(--primary), .18);
-  background: rgba(var(--primary), .08);
+  border: 1px solid rgb(var(--primary)/.18);
+  background: rgb(var(--primary)/.08);
   color: rgb(var(--text));
   font-size: .9rem;
   font-weight: 800;

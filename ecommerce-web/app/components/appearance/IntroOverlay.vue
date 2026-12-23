@@ -137,7 +137,7 @@ watch(
 <style scoped>
 .intro-screen{ position:fixed; inset:0; z-index:80; display:grid; place-items:center; padding:1rem; overflow:hidden; background:#050509; }
 .intro-screen__video,.intro-screen__fallback{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border:0; transform:translateZ(0); will-change:transform; }
-.intro-screen__fallback{ background:radial-gradient(circle at 76% 18%, rgba(var(--primary),.38), transparent 36%), radial-gradient(circle at 18% 76%, rgba(236,72,153,.24), transparent 42%), #050509; }
+.intro-screen__fallback{ background:radial-gradient(circle at 76% 18%, rgb(var(--primary)/.38), transparent 36%), radial-gradient(circle at 18% 76%, rgba(236,72,153,.24), transparent 42%), #050509; }
 .intro-screen__overlay{ position:absolute; inset:0; background:linear-gradient(90deg, rgba(0,0,0,.9), rgba(0,0,0,.42), rgba(0,0,0,.76)); }
 .intro-screen__content{ position:relative; width:min(94vw,760px); color:white; border:1px solid rgba(255,255,255,.15); border-radius:38px; padding:clamp(1.6rem,4vw,3rem); background:rgba(8,8,14,.52); backdrop-filter:blur(18px); box-shadow:0 32px 90px rgba(0,0,0,.42); }
 .intro-screen__badge{ display:inline-flex; border:1px solid rgba(255,255,255,.18); border-radius:999px; padding:.38rem .75rem; color:rgba(255,255,255,.8); font-size:.75rem; font-weight:900; }

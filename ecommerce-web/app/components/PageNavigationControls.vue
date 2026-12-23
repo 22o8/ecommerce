@@ -104,10 +104,10 @@ onUnmounted(() => {
 }
 .page-nav-btn{
   pointer-events: auto;
-  border: 1px solid rgba(var(--border), .78);
+  border: 1px solid rgb(var(--border)/.78);
   color: rgb(var(--text-strong));
   background:
-    linear-gradient(145deg, rgba(var(--surface), .92), rgba(var(--surface-2), .78));
+    linear-gradient(145deg, rgb(var(--surface)/.92), rgb(var(--surface-2)/.78));
   box-shadow: 0 20px 44px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.08);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -122,8 +122,8 @@ onUnmounted(() => {
 }
 .page-nav-btn:hover{
   transform: translateY(-2px);
-  border-color: rgba(var(--primary), .58);
-  box-shadow: 0 24px 54px rgba(0,0,0,.22), 0 0 0 5px rgba(var(--primary), .08);
+  border-color: rgb(var(--primary)/.58);
+  box-shadow: 0 24px 54px rgba(0,0,0,.22), 0 0 0 5px rgb(var(--primary)/.08);
 }
 .page-nav-btn:active{ transform: translateY(0) scale(.97); }
 .page-nav-btn--back{ padding: 0 1rem; font-weight: 900; }
@@ -131,7 +131,7 @@ onUnmounted(() => {
   width: 3.05rem;
   background:
     radial-gradient(circle at 30% 22%, rgba(255,255,255,.22), transparent 28%),
-    linear-gradient(135deg, rgba(var(--primary), .98), rgba(var(--primary), .72));
+    linear-gradient(135deg, rgb(var(--primary)/.98), rgb(var(--primary)/.72));
   color: #fff;
 }
 .page-nav-icon{ font-size: 1.28rem; }

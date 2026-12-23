@@ -20,12 +20,12 @@
 
       <div class="min-w-0">
         <div class="font-semibold text-[rgb(var(--text))] truncate">{{ b?.name || '' }}</div>
-        <div class="text-sm text-[rgba(var(--muted),0.9)] line-clamp-2">
+        <div class="text-sm text-[rgb(var(--muted)/0.9)] line-clamp-2">
           {{ b?.description || '' }}
         </div>
       </div>
 
-      <div class="ms-auto text-[rgb(var(--text))]/40 group-hover:text-[rgba(var(--muted),0.95)] transition group-hover:translate-x-0.5">
+      <div class="ms-auto text-[rgb(var(--text))]/40 group-hover:text-[rgb(var(--muted)/0.95)] transition group-hover:translate-x-0.5">
         <span class="i-lucide-chevron-right" />
       </div>
     </div>

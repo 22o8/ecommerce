@@ -74,7 +74,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
   border-radius: 999px;
   padding: 12px 14px;
   border: 1px solid rgb(var(--border));
-  background: rgba(var(--panel), .92);
+  background: rgb(var(--surface)/.92);
   box-shadow: var(--shadow2);
   font-weight: 900;
   color: rgb(var(--text-strong));
