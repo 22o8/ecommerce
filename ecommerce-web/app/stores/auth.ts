@@ -54,6 +54,9 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isAuthed = computed(() => auth.value === '1' || !!normalizedRole.value)
   const isAdmin = computed(() => normalizedRole.value === 'admin')
+  const isPartner = computed(() => normalizedRole.value === 'partner')
+  /** أول صفحة إدارة يقدر المستخدم يفتحها، أو فارغ إذا زبون */
+  const adminHome = computed(() => (isAdmin.value ? '/admin' : isPartner.value ? '/admin/products' : ''))
 
   /**
    * ✅ لا تحذفها أبدًا
@@ -123,6 +126,8 @@ export const useAuthStore = defineStore('auth', () => {
     userData,
     isAuthed,
     isAdmin,
+    isPartner,
+    adminHome,
 
     // helpers
     initFromCookies,

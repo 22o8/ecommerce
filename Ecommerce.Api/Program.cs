@@ -31,6 +31,8 @@ builder.Services.Configure<FormOptions>(options =>
 
 builder.Services.AddControllers();
 builder.Services.AddHttpClient();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<AdminScope>();
 builder.Services.AddScoped<Ecommerce.Api.Infrastructure.Images.MediaOptimizationService>();
 builder.Services.AddEndpointsApiExplorer();
 

@@ -4,6 +4,7 @@ namespace Ecommerce.Api.Domain.Entities;
 public class Product
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid MarketId { get; set; } = Market.DefaultId;
     public string Title { get; set; } = "";
     public string Slug { get; set; } = "";
     public string Description { get; set; } = "";

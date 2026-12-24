@@ -50,7 +50,7 @@ async function submit(){
   try{
     await auth.login({ identifier: identifier.value, email: identifier.value, password: password.value })
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
-    if (!redirect && auth.isAdmin) return router.push('/admin')
+    if (!redirect && auth.adminHome) return router.push(auth.adminHome)
     router.push(redirect || '/')
   }catch(e:any){
     error.value = e?.data?.message || e?.message || 'فشل تسجيل الدخول'

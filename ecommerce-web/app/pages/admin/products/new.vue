@@ -35,6 +35,9 @@
               <p v-if="brands.length === 0" class="mt-2 text-xs text-amber-200/90">
                 {{ t('admin.noBrandsYet') }}
               </p>
+              <p v-if="categoriesReady && !categories.length" class="mt-2 text-xs font-bold text-amber-600 rtl-text">
+                هذه الدولة بعدها بدون أقسام. أضف قسم من صفحة التصنيفات أولاً.
+              </p>
             </div>
 
             <div>
@@ -199,6 +202,7 @@ definePageMeta({ layout: 'admin', middleware: 'admin' })
 
 const { t } = useI18n()
 const { categories, problemCategories, fetchCategories } = useCategories()
+const { currentAdmin } = useMarket()
 const toast = useToast()
 const { listBrands, createProduct, uploadProductImages } = useAdminApi()
 
@@ -206,6 +210,7 @@ type BrandItem = { id: string; slug: string; name: string }
 
 const brands = ref<BrandItem[]>([])
 const loading = ref(false)
+const categoriesReady = ref(false)
 
 // ✅ مفاتيح الفورم لازم تكون مطابقة لطلب الـ API (.NET)
 // UpsertProductRequest: title, slug, description, priceIqd, isPublished, brand
@@ -228,7 +233,7 @@ const form = reactive({
 })
 
 const slugTouched = ref(false)
-const categoryOptions = computed(() => (categories.value && categories.value.length ? categories.value : [{ key: 'general', nameAr: 'عام', id: '', hasDetailSections: false }]).map((c:any) => ({ key: String(c.key || ''), nameAr: String(c.nameAr || c.key || ''), id: String(c.id || ''), hasDetailSections: Boolean(c.hasDetailSections ?? false) })))
+const categoryOptions = computed(() => (categories.value && categories.value.length ? categories.value : [{ key: 'general', nameAr: 'عام', id: '', hasDetailSections: false }]).map((c:any) => ({ key: String(c.key || ''), nameAr: String(c.nameAr || c.key || ''), id: String(c.id || ''), hasDetailSections: Boolean(c.hasDetailSections ?? false) })).filter((c) => !currentAdmin.value || currentAdmin.value.full || currentAdmin.value.categories.includes(c.key)))
 const categorySubCategoryItems = ref<any[]>([])
 const preservingCategorySelection = ref(false)
 const categorySubCategoryOptions = computed(() => (categorySubCategoryItems.value || []).map((c:any) => ({ key: String(c.key || ''), nameAr: String(c.nameAr || c.key || '') })))
@@ -326,6 +331,7 @@ onMounted(async () => {
   try {
     // نجبر تحديث التصنيفات هنا حتى تظهر أي تصنيفات حل مشكلة تمت إضافتها من لوحة الإدارة مباشرة بدون كاش قديم.
     const [res] = await Promise.all([listBrands(), fetchCategories(true, 'regular'), fetchCategories(true, 'problem')])
+    categoriesReady.value = true
     await loadCategorySubCategories(String(form.subCategory || ''))
     brands.value = (res?.items || res || []) as BrandItem[]
     await loadProblemSubCategories(String(form.problemSubCategory || ''))

@@ -38,10 +38,10 @@ public static class DbBootstrapper
               ADD COLUMN IF NOT EXISTS ""RatingCount"" integer NOT NULL DEFAULT 0;",
 
             @"ALTER TABLE IF EXISTS ""Products""
-              ADD COLUMN IF NOT EXISTS ""ProblemCategory"" character varying(80) NOT NULL DEFAULT "";",
+              ADD COLUMN IF NOT EXISTS ""ProblemCategory"" character varying(80) NOT NULL DEFAULT '';",
 
             @"ALTER TABLE IF EXISTS ""Products""
-              ADD COLUMN IF NOT EXISTS ""ProblemSubCategory"" character varying(120) NOT NULL DEFAULT "";",
+              ADD COLUMN IF NOT EXISTS ""ProblemSubCategory"" character varying(120) NOT NULL DEFAULT '';",
 
             // ProductImages table (admin/product details rely on it)
             @"CREATE TABLE IF NOT EXISTS ""ProductImages"" (
@@ -412,9 +412,6 @@ public static class DbBootstrapper
                 CONSTRAINT ""PK_Categories"" PRIMARY KEY (""Id"")
               );",
 
-            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_Categories_Key""
-              ON ""Categories"" (""Key"");",
-
             @"CREATE INDEX IF NOT EXISTS ""IX_Categories_SortOrder""
               ON ""Categories"" (""SortOrder"");",
 
@@ -505,6 +502,78 @@ public static class DbBootstrapper
 
             @"CREATE INDEX IF NOT EXISTS ""IX_AdminActivities_EntityType_Action_CreatedAtUtc""
               ON ""AdminActivities"" (""EntityType"", ""Action"", ""CreatedAtUtc"");",
+
+            // ============================
+            // Markets (countries) & partners
+            // القيمة الافتراضية = كوريا: كل البيانات القديمة، وأي إضافة من نسخة قديمة، تتبعها.
+            // ============================
+            @"CREATE TABLE IF NOT EXISTS ""Markets"" (
+                ""Id"" uuid NOT NULL,
+                ""Code"" character varying(20) NOT NULL,
+                ""NameAr"" character varying(80) NOT NULL,
+                ""NameEn"" character varying(80) NOT NULL DEFAULT '',
+                ""FlagUrl"" character varying(2000) NOT NULL DEFAULT '',
+                ""SortOrder"" integer NOT NULL DEFAULT 0,
+                ""IsActive"" boolean NOT NULL DEFAULT TRUE,
+                ""CreatedAt"" timestamp with time zone NOT NULL DEFAULT now(),
+                CONSTRAINT ""PK_Markets"" PRIMARY KEY (""Id"")
+              );",
+
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_Markets_Code"" ON ""Markets"" (""Code"");",
+
+            // أول تشغيل فقط، حتى لا ترجع دولة حذفها الأدمن.
+            @"INSERT INTO ""Markets"" (""Id"", ""Code"", ""NameAr"", ""NameEn"", ""FlagUrl"", ""SortOrder"")
+              SELECT v.* FROM (VALUES
+                ('a0000000-0000-4000-8000-000000000001'::uuid, 'kr', 'كوريا الجنوبية', 'South Korea', '/flags/kr.svg', 1),
+                ('a0000000-0000-4000-8000-000000000002'::uuid, 'th', 'تايلند', 'Thailand', '/flags/th.svg', 2),
+                ('a0000000-0000-4000-8000-000000000003'::uuid, 'jp', 'اليابان', 'Japan', '/flags/jp.svg', 3),
+                ('a0000000-0000-4000-8000-000000000004'::uuid, 'eu', 'السوق الأوروبي', 'European market', '/flags/eu.svg', 4)
+              ) AS v
+              WHERE NOT EXISTS (SELECT 1 FROM ""Markets"")
+              ON CONFLICT DO NOTHING;",
+
+            @"ALTER TABLE IF EXISTS ""Products""
+              ADD COLUMN IF NOT EXISTS ""MarketId"" uuid NOT NULL DEFAULT 'a0000000-0000-4000-8000-000000000001'
+                REFERENCES ""Markets""(""Id"") ON DELETE RESTRICT;",
+
+            @"ALTER TABLE IF EXISTS ""Brands""
+              ADD COLUMN IF NOT EXISTS ""MarketId"" uuid NOT NULL DEFAULT 'a0000000-0000-4000-8000-000000000001'
+                REFERENCES ""Markets""(""Id"") ON DELETE RESTRICT;",
+
+            @"ALTER TABLE IF EXISTS ""Categories""
+              ADD COLUMN IF NOT EXISTS ""MarketId"" uuid NOT NULL DEFAULT 'a0000000-0000-4000-8000-000000000001'
+                REFERENCES ""Markets""(""Id"") ON DELETE RESTRICT;",
+
+            @"CREATE INDEX IF NOT EXISTS ""IX_Products_MarketId_IsPublished"" ON ""Products"" (""MarketId"", ""IsPublished"");",
+            @"CREATE INDEX IF NOT EXISTS ""IX_Brands_MarketId"" ON ""Brands"" (""MarketId"");",
+
+            // مفتاح القسم فريد داخل الدولة فقط، حتى يكون لكل دولة قسم serum مثلاً.
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_Categories_MarketId_Key"" ON ""Categories"" (""MarketId"", ""Key"");",
+            @"DROP INDEX IF EXISTS ""IX_Categories_Key"";",
+
+            @"CREATE TABLE IF NOT EXISTS ""Partners"" (
+                ""Id"" uuid NOT NULL,
+                ""UserId"" uuid NOT NULL,
+                ""Name"" character varying(160) NOT NULL,
+                ""Note"" character varying(1000) NOT NULL DEFAULT '',
+                ""IsActive"" boolean NOT NULL DEFAULT TRUE,
+                ""CreatedAt"" timestamp with time zone NOT NULL DEFAULT now(),
+                CONSTRAINT ""PK_Partners"" PRIMARY KEY (""Id""),
+                CONSTRAINT ""FK_Partners_Users_UserId"" FOREIGN KEY (""UserId"")
+                    REFERENCES ""Users""(""Id"") ON DELETE CASCADE
+              );",
+
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_Partners_UserId"" ON ""Partners"" (""UserId"");",
+
+            @"CREATE TABLE IF NOT EXISTS ""PartnerScopes"" (
+                ""Id"" uuid NOT NULL,
+                ""PartnerId"" uuid NOT NULL REFERENCES ""Partners""(""Id"") ON DELETE CASCADE,
+                ""MarketId"" uuid NOT NULL REFERENCES ""Markets""(""Id"") ON DELETE RESTRICT,
+                ""CategoryId"" uuid NULL REFERENCES ""Categories""(""Id"") ON DELETE CASCADE,
+                CONSTRAINT ""PK_PartnerScopes"" PRIMARY KEY (""Id"")
+              );",
+
+            @"CREATE INDEX IF NOT EXISTS ""IX_PartnerScopes_PartnerId"" ON ""PartnerScopes"" (""PartnerId"");",
 
 
         };

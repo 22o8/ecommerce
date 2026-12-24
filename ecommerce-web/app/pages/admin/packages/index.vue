@@ -108,7 +108,7 @@
 <script setup lang="ts">
 import { buildAssetUrl } from '~/composables/useApi'
 
-definePageMeta({ layout: 'admin' })
+definePageMeta({ layout: 'admin', middleware: ['admin'] })
 const api = useAdminApi()
 const error = ref('')
 const saving = ref(false)

@@ -12,6 +12,9 @@ public static class ImageOptimizer
     public const int MaxDimension = 1200;
     public const int WebpQuality = 72;
 
+    // صورة وحدة بكل لحظة: فك عدة صور كبيرة سوا يعبر ذاكرة السيرفر الصغير (512MB)
+    private static readonly SemaphoreSlim Gate = new(1, 1);
+
     public static async Task<OptimizedUpload> OptimizeImageToWebpAsync(IFormFile file, CancellationToken ct = default)
     {
         if (file is null) throw new ArgumentNullException(nameof(file));
@@ -33,6 +36,7 @@ public static class ImageOptimizer
             return new OptimizedUpload(original, string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType, ext.ToLowerInvariant(), false);
         }
 
+        await Gate.WaitAsync(ct);
         try
         {
             await using var input = file.OpenReadStream();
@@ -60,6 +64,10 @@ public static class ImageOptimizer
             await s.CopyToAsync(fallback, ct);
             fallback.Position = 0;
             return new OptimizedUpload(fallback, string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType, ext.ToLowerInvariant(), false);
+        }
+        finally
+        {
+            Gate.Release();
         }
     }
 

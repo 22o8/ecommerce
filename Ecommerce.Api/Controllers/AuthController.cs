@@ -186,8 +186,8 @@ public class AuthController(AppDbContext db, IConfiguration cfg, JwtSigningKey s
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized();
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
         if (user is null) return Unauthorized();
-        if (user.Role == "Admin")
-            return BadRequest(new { message = "لا يمكن حذف حساب الأدمن من هنا." });
+        if (user.Role is "Admin" or "Partner")
+            return BadRequest(new { message = "لا يمكن حذف حساب إداري من هنا." });
         if (string.IsNullOrEmpty(req.Password) || !BCrypt.Net.BCrypt.Verify(req.Password, user.PasswordHash))
             return BadRequest(new { message = "كلمة المرور غير صحيحة." });
 
@@ -341,7 +341,7 @@ public class AuthController(AppDbContext db, IConfiguration cfg, JwtSigningKey s
         return text.Contains("23505") || text.Contains("duplicate key", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static string NormalizePhone(string? phone)
+    internal static string NormalizePhone(string? phone)
     {
         var p = new string((phone ?? string.Empty).Where(char.IsDigit).ToArray());
         if (p.StartsWith("9640")) p = "964" + p[4..];

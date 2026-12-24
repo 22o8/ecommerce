@@ -554,6 +554,7 @@
   "createAccount": "Create account",
   "browseProducts": "Browse products",
   "products": {
+    "empty": "No products here yet. New ones are coming soon.",
     "description": "Description",
     "sortNew": "Sort new",
     "sortPriceAsc": "Price: Low to High",
@@ -758,5 +759,6 @@
   "seasonal": {
     "eidAdhaTitle": "Eid al-Adha Mubarak"
   },
-  "backToTop": "Back to top"
+  "backToTop": "Back to top",
+  "markets": {"title": "Choose a country", "hidden": "Hidden from customers"}
 }

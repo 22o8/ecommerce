@@ -118,7 +118,11 @@
 
         <!-- Main -->
         <main class="flex-1 min-w-0 overflow-x-hidden admin-main-shell">
-          <slot />
+          <MarketBar v-if="ready && marketPage" admin class="relative z-[1] mb-4" />
+          <div v-if="noAccess" class="card-soft p-8 text-center rtl-text">
+            حسابك موقوف أو ما عنده دولة مخصصة. تواصل مع إدارة المتجر.
+          </div>
+          <slot v-else-if="ready" />
         </main>
       </div>
     </div>
@@ -136,8 +140,27 @@ const route = useRoute()
 
 const open = ref(false)
 
-const links = computed(() => [
+// ما نفتح الصفحة قبل ما نعرف الدولة، حتى ما تُجلب بيانات دولة خارج صلاحية الشريك
+const { loadAdmin, currentAdmin, adminMarkets, code: marketCode, save: saveMarket } = useMarket()
+// تبويبين مفتوحين على دولتين: كل تبويب يرجع يثبت دولته حتى ما تنحفظ الإضافة بدولة ثانية
+useEventListener('focus', () => marketCode.value && saveMarket(marketCode.value))
+const ready = ref(false)
+const noAccess = computed(() => ready.value && auth.isPartner && !adminMarkets.value.length)
+const marketPage = computed(() => /^\/admin\/(products|brands|categories|problem-categories)(\/|$)/.test(route.path))
+onMounted(async () => {
+  try {
+    await loadAdmin()
+  } catch (e) {
+    console.warn('[admin] markets failed', e)
+  } finally {
+    ready.value = true
+  }
+})
+
+const allLinks = computed(() => [
   { to: '/admin', label: t('admin.overview'), icon: 'mdi:view-dashboard-outline' },
+  { to: '/admin/markets', label: 'الدول والأسواق', icon: 'mdi:earth' },
+  { to: '/admin/partners', label: 'الشركاء والصلاحيات', icon: 'mdi:handshake-outline' },
   { to: '/admin/activities', label: 'حركات الإدارة', icon: 'mdi:history' },
   // `admin.products` and `admin.brands` are objects (they contain title/hint/etc),
   // so we must use a string key for the sidebar label.
@@ -161,6 +184,13 @@ const links = computed(() => [
   { to: '/admin/appearance', label: t('admin.appearanceLabel'), icon: 'mdi:palette-outline' },
   { to: '/admin/users', label: t('admin.users.title'), icon: 'mdi:account-multiple-outline' },
 ])
+const links = computed(() => {
+  if (!auth.isPartner) return allLinks.value
+  const allowed = currentAdmin.value?.full
+    ? ['/admin/products', '/admin/brands', '/admin/categories', '/admin/problem-categories']
+    : ['/admin/products']
+  return allLinks.value.filter((l) => allowed.includes(l.to))
+})
 
 function close() {
   open.value = false

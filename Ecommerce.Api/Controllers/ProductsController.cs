@@ -156,6 +156,7 @@ public class ProductsController : ControllerBase
                 p.IsCouponAllowed,
                 p.RatingCount,
                 p.CreatedAt,
+                market = _db.Markets.Where(m => m.Id == p.MarketId).Select(m => m.Code).FirstOrDefault(),
                 viewCount = _db.ProductViews.Count(v => v.ProductId == p.Id),
                 favoriteCount = _db.Favorites.Count(f => f.ProductId == p.Id),
                 coverImage = p.Images.OrderBy(i => i.SortOrder).Select(i => i.Url).FirstOrDefault()
@@ -178,7 +179,8 @@ public class ProductsController : ControllerBase
         var problemCategory = N(query.ProblemCategory);
         var problemSubCategory = N(query.ProblemSubCategory);
 
-        var baseQuery = _db.Products.AsNoTracking().Where(p => p.IsPublished);
+        var marketId = await _db.ResolveMarketAsync(query.Market, User);
+        var baseQuery = _db.Products.AsNoTracking().OnSale(_db, marketId);
 
         if (!string.IsNullOrWhiteSpace(brand) && !brand.Equals("all", StringComparison.OrdinalIgnoreCase))
             baseQuery = baseQuery.Where(p => p.Brand != null && p.Brand.ToLower() == brand);
@@ -212,7 +214,7 @@ public class ProductsController : ControllerBase
 
             var defs = await _db.Categories
                 .AsNoTracking()
-                .Where(c => c.IsActive &&
+                .Where(c => c.IsActive && (marketId == null || c.MarketId == marketId) &&
                     (aliases.Contains(c.Key.ToLower()) ||
                      aliases.Contains(c.NameAr.ToLower()) ||
                      (c.NameEn != null && aliases.Contains(c.NameEn.ToLower()))))
@@ -297,22 +299,25 @@ public class ProductsController : ControllerBase
     }
 
     [HttpGet("featured")]
-    public async Task<IActionResult> GetFeatured([FromQuery] int take = 12)
+    public async Task<IActionResult> GetFeatured([FromQuery] int take = 12, [FromQuery] string? market = null)
     {
+        var onSale = _db.Products.AsNoTracking().OnSale(_db, await _db.ResolveMarketAsync(market, User));
         var safeTake = take is < 1 or > 60 ? 12 : take;
-        var items = await BuildProjectedProductsAsync(_db.Products.AsNoTracking().Where(p => p.IsPublished && p.IsFeatured).OrderByDescending(p => p.CreatedAt).Take(safeTake));
+        var items = await BuildProjectedProductsAsync(onSale.Where(p => p.IsFeatured).OrderByDescending(p => p.CreatedAt).Take(safeTake));
         if (items.Count == 0)
-            items = await BuildProjectedProductsAsync(_db.Products.AsNoTracking().Where(p => p.IsPublished).OrderByDescending(p => p.CreatedAt).Take(safeTake));
+            items = await BuildProjectedProductsAsync(onSale.OrderByDescending(p => p.CreatedAt).Take(safeTake));
         return Ok(new { totalCount = items.Count, items });
     }
 
     [HttpGet("top-rated")]
-    public async Task<IActionResult> GetTopRated([FromQuery] int take = 8)
+    public async Task<IActionResult> GetTopRated([FromQuery] int take = 8, [FromQuery] string? market = null)
     {
+        var marketId = await _db.ResolveMarketAsync(market, User);
         var safeTake = take is < 1 or > 60 ? 8 : take;
         var items = await BuildProjectedProductsAsync(
             _db.Products.AsNoTracking()
-                .Where(p => p.IsPublished && p.RatingCount > 0)
+                .OnSale(_db, marketId)
+                .Where(p => p.RatingCount > 0)
                 .OrderByDescending(p => p.RatingAvg)
                 .ThenByDescending(p => p.RatingCount)
                 .ThenByDescending(p => p.CreatedAt)
@@ -326,7 +331,7 @@ public class ProductsController : ControllerBase
     public async Task<IActionResult> GetById([FromRoute] Guid id)
     {
         var currentUserId = CurrentUserId;
-        var p = await _db.Products.AsNoTracking().Where(x => x.IsPublished && x.Id == id)
+        var p = await _db.Products.AsNoTracking().OnSale(_db).Where(x => x.Id == id)
             .Select(x => new
             {
                 x.Id,
@@ -347,6 +352,7 @@ public class ProductsController : ControllerBase
                 x.IsCouponAllowed,
                 x.RatingCount,
                 x.CreatedAt,
+                market = _db.Markets.Where(m => m.Id == x.MarketId).Select(m => m.Code).FirstOrDefault(),
                 viewCount = _db.ProductViews.Count(v => v.ProductId == x.Id),
                 favoriteCount = _db.Favorites.Count(f => f.ProductId == x.Id),
                 images = _db.ProductImages.Where(i => i.ProductId == x.Id).OrderBy(i => i.SortOrder).Select(i => new { i.Id, i.Url, i.Alt, i.SortOrder }).ToList(),
@@ -385,7 +391,7 @@ public class ProductsController : ControllerBase
     [HttpGet("{id:guid}/images")]
     public async Task<IActionResult> GetImages([FromRoute] Guid id)
     {
-        var exists = await _db.Products.AsNoTracking().AnyAsync(x => x.IsPublished && x.Id == id);
+        var exists = await _db.Products.AsNoTracking().OnSale(_db).AnyAsync(x => x.Id == id);
         if (!exists) return NotFound(new { message = "Product not found" });
         var images = await _db.ProductImages.AsNoTracking().Where(i => i.ProductId == id).OrderBy(i => i.SortOrder).Select(i => new { i.Id, i.Url, i.Alt, i.SortOrder }).ToListAsync();
         return Ok(images);
@@ -396,7 +402,7 @@ public class ProductsController : ControllerBase
     {
         var currentUserId = CurrentUserId;
         slug = N(slug);
-        var p = await _db.Products.AsNoTracking().Where(x => x.IsPublished && x.Slug.ToLower() == slug)
+        var p = await _db.Products.AsNoTracking().OnSale(_db).Where(x => x.Slug.ToLower() == slug)
             .Select(x => new
             {
                 x.Id,
@@ -417,6 +423,7 @@ public class ProductsController : ControllerBase
                 x.IsCouponAllowed,
                 x.RatingCount,
                 x.CreatedAt,
+                market = _db.Markets.Where(m => m.Id == x.MarketId).Select(m => m.Code).FirstOrDefault(),
                 viewCount = _db.ProductViews.Count(v => v.ProductId == x.Id),
                 favoriteCount = _db.Favorites.Count(f => f.ProductId == x.Id),
                 images = _db.ProductImages.Where(i => i.ProductId == x.Id).OrderBy(i => i.SortOrder).Select(i => new { i.Id, i.Url, i.Alt, i.SortOrder }).ToList(),
@@ -452,20 +459,22 @@ public class ProductsController : ControllerBase
     }
 
     [HttpGet("discounts")]
-    public async Task<IActionResult> GetDiscounts([FromQuery] int take = 24)
+    public async Task<IActionResult> GetDiscounts([FromQuery] int take = 24, [FromQuery] string? market = null)
     {
+        var marketId = await _db.ResolveMarketAsync(market, User);
         var safeTake = take is < 1 or > 120 ? 24 : take;
-        var items = await BuildProjectedProductsAsync(_db.Products.AsNoTracking().Where(p => p.IsPublished && p.DiscountPercent > 0).OrderByDescending(p => p.DiscountPercent).ThenByDescending(p => p.CreatedAt).Take(safeTake));
+        var items = await BuildProjectedProductsAsync(_db.Products.AsNoTracking().OnSale(_db, marketId).Where(p => p.DiscountPercent > 0).OrderByDescending(p => p.DiscountPercent).ThenByDescending(p => p.CreatedAt).Take(safeTake));
         return Ok(new { totalCount = items.Count, items });
     }
 
     [HttpGet("search")]
-    public async Task<IActionResult> LiveSearch([FromQuery] string? q = null, [FromQuery] int limit = 8)
+    public async Task<IActionResult> LiveSearch([FromQuery] string? q = null, [FromQuery] int limit = 8, [FromQuery] string? market = null)
     {
+        var marketId = await _db.ResolveMarketAsync(market, User);
         var qq = N(q);
         if (string.IsNullOrWhiteSpace(qq)) return Ok(Array.Empty<object>());
         var safeLimit = limit is < 1 or > 20 ? 8 : limit;
-        var items = await BuildProjectedProductsAsync(_db.Products.AsNoTracking().Where(p => p.IsPublished).OrderByDescending(p => p.CreatedAt));
+        var items = await BuildProjectedProductsAsync(_db.Products.AsNoTracking().OnSale(_db, marketId).OrderByDescending(p => p.CreatedAt));
         return Ok(items.Where(p => MatchesCategory(p, null, null, qq)).Take(safeLimit).ToList());
     }
 
@@ -488,7 +497,7 @@ public class ProductsController : ControllerBase
         var userId = CurrentUserId;
         if (userId == null) return Unauthorized(new { message = "يجب تسجيل الدخول أولاً" });
 
-        var product = await _db.Products.FirstOrDefaultAsync(x => x.Id == id && x.IsPublished);
+        var product = await _db.Products.OnSale(_db).FirstOrDefaultAsync(x => x.Id == id);
         if (product == null) return NotFound(new { message = "المنتج غير موجود" });
 
         var rating = Math.Clamp(req.Rating, 1, 5);

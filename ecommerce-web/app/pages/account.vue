@@ -75,7 +75,7 @@
         </div>
       </div>
     </div>
-    <div v-if="auth.isAuthed && !auth.isAdmin" class="card-soft p-6 md:p-8">
+    <div v-if="auth.isAuthed && !auth.adminHome" class="card-soft p-6 md:p-8">
       <h2 class="text-xl font-black rtl-text">حذف الحساب</h2>
       <p class="mt-1 text-sm text-muted rtl-text">
         يحذف بياناتك الشخصية وتقييماتك ومفضلتك ونقاطك وهداياك نهائياً. لا يمكن التراجع عن هذه الخطوة.

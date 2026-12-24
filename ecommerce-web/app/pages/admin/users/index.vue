@@ -18,6 +18,7 @@
           <option value="">{{ t('admin.users.allRoles') }}</option>
           <option value="Admin">Admin</option>
           <option value="User">User</option>
+          <option value="Partner">Partner</option>
         </select>
 
         <UiButton variant="secondary" @click="load(1)">
@@ -149,7 +150,8 @@
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <div class="text-xs admin-muted rtl-text">{{ t('admin.users.role') }}</div>
-                <select v-model="form.role" class="admin-input">
+                <select v-model="form.role" class="admin-input" :disabled="form.role === 'Partner'">
+                  <option v-if="form.role === 'Partner'" value="Partner">Partner</option>
                   <option value="Admin">Admin</option>
                   <option value="User">User</option>
                 </select>

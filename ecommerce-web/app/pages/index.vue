@@ -431,6 +431,9 @@ useAdvancedSeo({
 
 <template>
   <div class="min-h-screen home-page-shell">
+    <section class="mx-auto max-w-[92rem] px-4 pt-4 lg:px-6">
+      <MarketBar />
+    </section>
 
     <section class="mx-auto max-w-[92rem] px-4 pt-8 pb-8 lg:px-6 lg:pt-12">
       <div class="home-luxury-hero">

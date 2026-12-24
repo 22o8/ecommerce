@@ -155,7 +155,7 @@ public class CheckoutController : ControllerBase
     public async Task<IActionResult> CheckoutProduct([FromBody] CheckoutProductRequest req)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized("Invalid token");
-        var product = await _db.Products.FirstOrDefaultAsync(p => p.Id == req.ProductId && p.IsPublished);
+        var product = await _db.Products.OnSale(_db).FirstOrDefaultAsync(p => p.Id == req.ProductId);
         if (product == null) return NotFound("Product not found");
 
         var qty = req.Quantity <= 0 ? 1 : req.Quantity;
@@ -255,7 +255,7 @@ public class CheckoutController : ControllerBase
         if (items.Any(i => i.Quantity > 50)) return BadRequest("Quantity too large");
 
         var productIds = items.Select(i => i.ProductId).Distinct().ToList();
-        var products = await _db.Products.Where(p => productIds.Contains(p.Id) && p.IsPublished).ToListAsync();
+        var products = await _db.Products.OnSale(_db).Where(p => productIds.Contains(p.Id)).ToListAsync();
         if (products.Count != productIds.Count) return NotFound("One or more products not found");
 
         var insufficient = items.Select(i => new { item = i, product = products.First(x => x.Id == i.ProductId) }).FirstOrDefault(x => x.product.StockQuantity < x.item.Quantity);
@@ -362,8 +362,9 @@ public class CheckoutController : ControllerBase
         if (req.Items.Count == 0) return BadRequest(new { message = "Cart is empty" });
 
         var productIds = req.Items.Select(i => i.ProductId).Distinct().ToList();
-        var products = await _db.Products.Include(p => p.Images).Where(p => productIds.Contains(p.Id)).ToListAsync();
-        if (products.Count == 0) return BadRequest(new { message = "Cart is empty" });
+        var products = await _db.Products.OnSale(_db).Include(p => p.Images).Where(p => productIds.Contains(p.Id)).ToListAsync();
+        if (products.Count != productIds.Count)
+            return BadRequest(new { message = "بعض منتجات السلة لم تعد متوفرة. احذفها من السلة وحاول مرة أخرى.", missing = productIds.Except(products.Select(p => p.Id)) });
 
         var insufficient = req.Items.Select(i => new { item = i, product = products.FirstOrDefault(x => x.Id == i.ProductId) }).FirstOrDefault(x => x.product != null && x.product.StockQuantity < x.item.Quantity);
         if (insufficient != null) return BadRequest(new { message = "Insufficient stock", productId = insufficient.product!.Id, available = insufficient.product.StockQuantity });
@@ -464,6 +465,9 @@ public class CheckoutController : ControllerBase
         if (package.Items.Count == 0) return BadRequest(new { message = "Package has no products" });
 
         var bad = package.Items.FirstOrDefault(i => i.Product == null || !i.Product.IsPublished || i.Product.StockQuantity < i.Quantity * qty);
+        var productIds = package.Items.Select(i => i.ProductId).ToList();
+        if (await _db.Products.OnSale(_db).CountAsync(p => productIds.Contains(p.Id)) != productIds.Distinct().Count())
+            return BadRequest(new { message = "Package is not available" });
         if (bad != null)
         {
             return BadRequest(new

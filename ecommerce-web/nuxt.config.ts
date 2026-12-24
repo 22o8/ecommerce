@@ -125,8 +125,9 @@ export default defineNuxtConfig({
       // ✅ صفحات ديناميكية لازم تكون دائمًا أحدث نسخة
       // حتى ما تحتاج Redeploy حتى يبان المنتج/التعديل.
       '/': { headers: { 'cache-control': 'no-store' } },
-      '/products': { headers: { 'cache-control': 'public, max-age=120, s-maxage=300, stale-while-revalidate=600' } },
-      '/products/**': { headers: { 'cache-control': 'public, max-age=120, s-maxage=300, stale-while-revalidate=600' } },
+      // بدون كاش مشترك: الصفحة تتغير حسب الدولة المختارة وحساب الزائر.
+      '/products': { headers: { 'cache-control': 'private, no-store' } },
+      '/products/**': { headers: { 'cache-control': 'private, no-store' } },
       '/iraq': { headers: { 'cache-control': 'no-store' } },
       '/iraq/**': { headers: { 'cache-control': 'no-store' } },
       '/intro': { headers: { 'cache-control': 'no-store' } },

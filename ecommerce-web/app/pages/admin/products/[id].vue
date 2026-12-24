@@ -230,6 +230,7 @@ const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const { categories, problemCategories, fetchCategories } = useCategories()
+const { currentAdmin, adminMarkets, code: marketCode, select } = useMarket()
 const toast = useToast()
 const api = useApi()
 const imgVer = ref(0)
@@ -271,7 +272,7 @@ const finalPrice = computed(() => {
 })
 
 const slugTouched = ref(false)
-const categoryOptions = computed(() => (categories.value && categories.value.length ? categories.value : [{ key: 'general', nameAr: 'عام', id: '', hasDetailSections: false }]).map((c:any) => ({ key: String(c.key || ''), nameAr: String(c.nameAr || c.key || ''), id: String(c.id || ''), hasDetailSections: Boolean(c.hasDetailSections ?? false) })))
+const categoryOptions = computed(() => (categories.value && categories.value.length ? categories.value : [{ key: 'general', nameAr: 'عام', id: '', hasDetailSections: false }]).map((c:any) => ({ key: String(c.key || ''), nameAr: String(c.nameAr || c.key || ''), id: String(c.id || ''), hasDetailSections: Boolean(c.hasDetailSections ?? false) })).filter((c) => !currentAdmin.value || currentAdmin.value.full || currentAdmin.value.categories.includes(c.key)))
 const categorySubCategoryItems = ref<any[]>([])
 const preservingCategorySelection = ref(false)
 const categorySubCategoryOptions = computed(() => (categorySubCategoryItems.value || []).map((c:any) => ({ key: String(c.key || ''), nameAr: String(c.nameAr || c.key || '') })))
@@ -428,7 +429,10 @@ async function loadBrands() {
 async function loadProduct() {
   loading.value = true
   try {
-    product.value = await getAdminProduct<any>(id.value)
+    const loaded = await getAdminProduct<any>(id.value)
+    // رابط مباشر لمنتج من دولة ثانية: ننتقل لدولته حتى تطلع برانداتها وأقسامها
+    if (loaded?.market !== marketCode.value && adminMarkets.value.some((m) => m.code === loaded?.market)) return select(loaded.market)
+    product.value = loaded
     resetForm()
   } catch (e: any) {
     product.value = null

@@ -14,6 +14,10 @@ public class AppDbContext : DbContext
     // ✅ مهم جداً (كان ناقص ويسبب AppDbContext doesn't contain Brands)
     public DbSet<Brand> Brands => Set<Brand>();
 
+    public DbSet<Market> Markets => Set<Market>();
+    public DbSet<Partner> Partners => Set<Partner>();
+    public DbSet<PartnerScope> PartnerScopes => Set<PartnerScope>();
+
     public DbSet<Service> Services => Set<Service>();
     public DbSet<ServicePackage> ServicePackages => Set<ServicePackage>();
     public DbSet<ServiceRequirementTemplate> ServiceRequirements => Set<ServiceRequirementTemplate>();
@@ -74,6 +78,21 @@ public class AppDbContext : DbContext
             .HasMaxLength(24)
             .HasDefaultValue("");
 
+
+        // =========================
+        // ✅ Markets & Partners
+        // =========================
+        modelBuilder.Entity<Market>().HasIndex(m => m.Code).IsUnique();
+        modelBuilder.Entity<Product>().HasOne<Market>().WithMany().HasForeignKey(p => p.MarketId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Brand>().HasOne<Market>().WithMany().HasForeignKey(b => b.MarketId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<CategoryDefinition>().HasOne<Market>().WithMany().HasForeignKey(c => c.MarketId).OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Partner>().HasIndex(p => p.UserId).IsUnique();
+        modelBuilder.Entity<Partner>().HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Partner>().HasMany(p => p.Scopes).WithOne(s => s.Partner).HasForeignKey(s => s.PartnerId).OnDelete(DeleteBehavior.Cascade);
+        // حذف القسم يحذف الصلاحية، ولا يحولها أبداً إلى صلاحية على الدولة كاملة.
+        modelBuilder.Entity<PartnerScope>().HasOne<CategoryDefinition>().WithMany().HasForeignKey(s => s.CategoryId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<PartnerScope>().HasOne<Market>().WithMany().HasForeignKey(s => s.MarketId).OnDelete(DeleteBehavior.Restrict);
 
         // Product - Images relation
         modelBuilder.Entity<Product>()
@@ -331,7 +350,7 @@ public class AppDbContext : DbContext
             .HasDefaultValue(false);
 
         modelBuilder.Entity<CategoryDefinition>()
-            .HasIndex(x => x.Key)
+            .HasIndex(x => new { x.MarketId, x.Key })
             .IsUnique();
 
         modelBuilder.Entity<CategoryDefinition>()

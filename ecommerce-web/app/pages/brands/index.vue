@@ -1,5 +1,6 @@
 <template>
   <div class="brands-page container mx-auto px-4 py-10">
+    <MarketBar class="mb-5" />
     <section class="brands-hero card-soft overflow-hidden p-6 sm:p-8">
       <div class="grid gap-6 lg:grid-cols-[1.1fr_.9fr] lg:items-end">
         <div>

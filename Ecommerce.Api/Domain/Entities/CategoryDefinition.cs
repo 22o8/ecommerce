@@ -3,6 +3,7 @@ namespace Ecommerce.Api.Domain.Entities;
 public class CategoryDefinition
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid MarketId { get; set; } = Market.DefaultId;
     public string Key { get; set; } = string.Empty;
     public string NameAr { get; set; } = string.Empty;
     public string? NameEn { get; set; }

@@ -1,6 +1,8 @@
 // ecommerce-web/server/api/bff/[...path].ts
 import { readMultipartFormData, readRawBody } from 'h3'
 
+const MARKET_ROUTES = /^(products(\/(featured|discounts|top-rated|search))?|brands|categories\/active|packages|admin\/(products|brands|categories))\/?$/i
+
 export default defineEventHandler(async (event) => {
   try {
     const config = useRuntimeConfig()
@@ -45,6 +47,13 @@ export default defineEventHandler(async (event) => {
       if (v == null) continue
       if (Array.isArray(v)) v.forEach((vv) => targetUrl.searchParams.append(k, String(vv)))
       else targetUrl.searchParams.set(k, String(v))
+    }
+
+    // الدولة المختارة تنضاف هنا مرة وحدة لكل ما يتبع الدول، إلا إذا الصفحة حددتها بنفسها.
+    // مفتاح البراند فريد بكل الدول، فصفحة البراند تشتغل حتى لو الزائر مختار دولة ثانية.
+    if (MARKET_ROUTES.test(routePath) && !targetUrl.searchParams.has('market') && !targetUrl.searchParams.get('brand')) {
+      const chosen = String(getCookie(event, 'market') || '')
+      targetUrl.searchParams.set('market', /^[a-z]{2,20}$/.test(chosen) ? chosen : 'default')
     }
 
     const headers = getRequestHeaders(event) as Record<string, any>

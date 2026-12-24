@@ -73,7 +73,7 @@
 </template>
 
 <script setup lang="ts">
-definePageMeta({ layout: 'admin', middleware: ['auth'] })
+definePageMeta({ layout: 'admin', middleware: ['admin'] })
 
 import SmartImage from '~/components/SmartImage.vue'
 
