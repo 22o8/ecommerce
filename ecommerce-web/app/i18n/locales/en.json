@@ -760,5 +760,5 @@
     "eidAdhaTitle": "Eid al-Adha Mubarak"
   },
   "backToTop": "Back to top",
-  "markets": {"title": "Choose a country", "hidden": "Hidden from customers"}
+  "markets": {"hidden": "Hidden", "close": "Close", "title": "Choose a store", "hint": "Each country is its own store. Your cart and account work across all of them.", "change": "Change store"}
 }

@@ -23,6 +23,20 @@ public static class MarketQueries
             ?? Guid.Empty;
     }
 
+    /// <summary>
+    /// متجر الإعلان أو الكوبون عند الحفظ: "all" = كل المتاجر (null)، وإلا رمز متجر موجود.
+    /// Ok = false إذا الرمز غير معروف، حتى لا ينحفظ شيء بمتجر غير مقصود.
+    /// </summary>
+    public static async Task<(bool Ok, Guid? Id)> ParseStoreAsync(this AppDbContext db, string market, CancellationToken ct = default)
+    {
+        var c = market.Trim().ToLowerInvariant();
+        if (c == "all") return (true, null);
+        var id = await db.Markets.AsNoTracking().Where(m => m.Code == c).Select(m => (Guid?)m.Id).FirstOrDefaultAsync(ct);
+        return (id != null, id);
+    }
+
+    public const string UnknownStore = "المتجر المختار غير موجود.";
+
     /// <summary>المنتجات المنشورة داخل سوق معيّن، أو داخل كل الأسواق الظاهرة.</summary>
     public static IQueryable<Product> OnSale(this IQueryable<Product> q, AppDbContext db, Guid? marketId = null)
         => marketId is Guid id

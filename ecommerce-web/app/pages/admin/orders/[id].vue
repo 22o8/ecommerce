@@ -52,6 +52,7 @@
               <div class="font-bold rtl-text truncate">
                 {{ it.productTitle || it.serviceTitle || it.packageTitle || it.itemType || '—' }}
               </div>
+              <div v-if="it.storeName" class="text-xs font-bold keep-ltr">{{ it.storeName }}</div>
               <div class="text-xs text-muted keep-ltr">{{ it.productId || it.serviceId || it.packageId || '' }}</div>
             </div>
             <div class="text-center font-bold keep-ltr">{{ it.quantity }}</div>

@@ -40,6 +40,7 @@
                 <div class="flex items-start justify-between gap-3">
                   <div class="min-w-0 flex-1">
                     <div class="font-bold rtl-text text-sm sm:text-base break-words leading-7">{{ it.title }}</div>
+                    <StoreTag :market="it.market" class="mt-1" />
                     <div class="text-sm text-muted rtl-text mt-1">{{ fmtMoney(it.price) }}</div>
                     <div v-if="Number(it.stockQuantity || 0) <= 0" class="mt-2 inline-flex rounded-full bg-[rgb(var(--danger))]/15 px-3 py-1 text-xs font-bold text-[rgb(var(--danger))] rtl-text">{{ t('common.unavailable') }}</div>
                   </div>
@@ -263,7 +264,8 @@ async function applyCoupon() {
       code: couponCode.value.trim(),
       subtotalIqd: Number(cart.total || 0),
       deviceKey: process.client ? getDeviceKey() : '',
-      productIds: cart.items.map((x:any) => x.id).join(',')
+      productIds: cart.items.map((x:any) => x.id).join(','),
+      items: cart.items.map((x:any) => `${x.id}:${x.quantity}`).join(',')
     })
     appliedCoupon.value = res
     couponError.value = ''
@@ -298,7 +300,9 @@ async function openWhatsApp() {
   }
 }
 
-watch(() => cart.total, async (v) => {
+// التركيب مو بس المجموع: كوبون المتجر الواحد ينحسب على منتجاته فقط
+watch(() => cart.items.map((x: any) => `${x.id}:${x.quantity}`).join(','), async () => {
+  const v = cart.total
   if (!appliedCoupon.value?.code) return
   if (!v) {
     appliedCoupon.value = null
@@ -309,7 +313,8 @@ watch(() => cart.total, async (v) => {
       code: appliedCoupon.value.code,
       subtotalIqd: Number(v || 0),
       deviceKey: process.client ? getDeviceKey() : '',
-      productIds: cart.items.map((x:any) => x.id).join(',')
+      productIds: cart.items.map((x:any) => x.id).join(','),
+      items: cart.items.map((x:any) => `${x.id}:${x.quantity}`).join(',')
     })
     appliedCoupon.value = res
   } catch {

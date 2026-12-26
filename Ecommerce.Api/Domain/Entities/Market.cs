@@ -10,7 +10,13 @@ public class Market
     public string Code { get; set; } = "";
     public string NameAr { get; set; } = "";
     public string NameEn { get; set; } = "";
+    /// <summary>اسم المتجر مثل RAMA Thai. فارغ = يظهر اسم الدولة.</summary>
+    public string StoreName { get; set; } = "";
     public string FlagUrl { get; set; } = "";
+    /// <summary>شعار المتجر. فارغ بالمتجر الأساسي = شعار الموقع.</summary>
+    public string LogoUrl { get; set; } = "";
+    /// <summary>صورة بطاقة المتجر بواجهة اختيار الدولة.</summary>
+    public string CoverUrl { get; set; } = "";
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

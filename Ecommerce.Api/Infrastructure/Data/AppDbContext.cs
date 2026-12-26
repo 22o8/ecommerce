@@ -87,6 +87,9 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Brand>().HasOne<Market>().WithMany().HasForeignKey(b => b.MarketId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<CategoryDefinition>().HasOne<Market>().WithMany().HasForeignKey(c => c.MarketId).OnDelete(DeleteBehavior.Restrict);
 
+        modelBuilder.Entity<Ad>().HasOne<Market>().WithMany().HasForeignKey(a => a.MarketId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Coupon>().HasOne<Market>().WithMany().HasForeignKey(c => c.MarketId).OnDelete(DeleteBehavior.Restrict);
+
         modelBuilder.Entity<Partner>().HasIndex(p => p.UserId).IsUnique();
         modelBuilder.Entity<Partner>().HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<Partner>().HasMany(p => p.Scopes).WithOne(s => s.Partner).HasForeignKey(s => s.PartnerId).OnDelete(DeleteBehavior.Cascade);

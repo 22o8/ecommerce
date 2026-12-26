@@ -30,9 +30,10 @@ public class AdminAdsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> List([FromQuery] string? placement = null, [FromQuery] AdType? type = null)
+    public async Task<IActionResult> List([FromQuery] string? placement = null, [FromQuery] AdType? type = null, [FromQuery] string? market = null)
     {
         var q = _db.Ads.AsNoTracking().AsQueryable();
+        if (await _db.ResolveMarketAsync(market, User) is Guid marketId) q = q.Where(x => x.MarketId == null || x.MarketId == marketId);
         if (!string.IsNullOrWhiteSpace(placement)) q = q.Where(x => x.Placement == placement);
         if (type.HasValue) q = q.Where(x => x.Type == type.Value);
 
@@ -41,10 +42,10 @@ public class AdminAdsController : ControllerBase
             .ThenBy(x => x.Placement)
             .ThenBy(x => x.SortOrder)
             .ThenByDescending(x => x.UpdatedAt)
-            .Select(x => ToDto(x))
             .ToListAsync();
+        var codes = await CodesAsync();
 
-        return Ok(items);
+        return Ok(items.Select(x => ToDto(x, codes)));
     }
 
     [HttpGet("{id:guid}")]
@@ -53,7 +54,7 @@ public class AdminAdsController : ControllerBase
         var x = await _db.Ads.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id);
         if (x is null) return NotFound();
 
-        return Ok(ToDto(x));
+        return Ok(ToDto(x, await CodesAsync()));
     }
 
     public record SaveAdRequest(
@@ -71,8 +72,15 @@ public class AdminAdsController : ControllerBase
         DateTimeOffset? EndAt,
         bool? IsNewUserOnly,
         string? WelcomeCouponCode,
-        int? WelcomePoints
+        int? WelcomePoints,
+        // رمز المتجر أو "all". بدونه: الإعلان الجديد للمتجر الأساسي، والتعديل ما يغير المتجر.
+        string? Market = null
     );
+
+    private Task<Dictionary<Guid, string>> CodesAsync() => _db.Markets.AsNoTracking().ToDictionaryAsync(m => m.Id, m => m.Code);
+
+    private static bool IsWelcome(SaveAdRequest req)
+        => req.IsNewUserOnly == true || string.Equals(req.Placement?.Trim(), "welcome_new_user", StringComparison.OrdinalIgnoreCase);
 
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] SaveAdRequest req)
@@ -85,9 +93,12 @@ public class AdminAdsController : ControllerBase
             var exists = await _db.Products.AsNoTracking().AnyAsync(p => p.Id == req.ProductId.Value);
             if (!exists) return BadRequest(new { message = "Selected product was not found" });
         }
+        var store = req.Market is null ? (Ok: true, Id: (Guid?)Market.DefaultId) : await _db.ParseStoreAsync(req.Market);
+        if (!store.Ok) return BadRequest(new { message = MarketQueries.UnknownStore });
         var ad = new Ad
         {
             Type = type,
+            MarketId = IsWelcome(req) ? null : store.Id,
             Placement = string.IsNullOrWhiteSpace(req.Placement) ? "home_top" : req.Placement.Trim(),
             Title = req.Title ?? string.Empty,
             Subtitle = req.Subtitle,
@@ -108,7 +119,7 @@ public class AdminAdsController : ControllerBase
 
         _db.Ads.Add(ad);
         await _db.SaveChangesAsync();
-        return Ok(ToDto(ad));
+        return Ok(ToDto(ad, await CodesAsync()));
     }
 
     [HttpPut("{id:guid}")]
@@ -125,6 +136,14 @@ public class AdminAdsController : ControllerBase
             var exists = await _db.Products.AsNoTracking().AnyAsync(p => p.Id == req.ProductId.Value);
             if (!exists) return BadRequest(new { message = "Selected product was not found" });
         }
+
+        if (req.Market is not null)
+        {
+            var store = await _db.ParseStoreAsync(req.Market);
+            if (!store.Ok) return BadRequest(new { message = MarketQueries.UnknownStore });
+            ad.MarketId = store.Id;
+        }
+        if (IsWelcome(req)) ad.MarketId = null;
 
         ad.Type = type;
         ad.Placement = string.IsNullOrWhiteSpace(req.Placement) ? ad.Placement : req.Placement.Trim();
@@ -144,7 +163,7 @@ public class AdminAdsController : ControllerBase
         ad.UpdatedAt = DateTimeOffset.UtcNow;
 
         await _db.SaveChangesAsync();
-        return Ok(ToDto(ad));
+        return Ok(ToDto(ad, await CodesAsync()));
     }
 
     [HttpDelete("{id:guid}")]
@@ -178,12 +197,13 @@ public class AdminAdsController : ControllerBase
     }
 
 
-    private static object ToDto(Ad x)
+    private static object ToDto(Ad x, Dictionary<Guid, string> codes)
     {
         return new
         {
             x.Id,
             type = x.Type.ToString().ToLowerInvariant(),
+            market = x.MarketId is Guid mid ? codes.GetValueOrDefault(mid) : "all",
             x.Placement,
             x.Title,
             x.Subtitle,
@@ -217,9 +237,16 @@ public class AdminAdsController : ControllerBase
     }
 
     [HttpDelete]
-    public async Task<IActionResult> DeleteAll([FromQuery] string? placement = null, [FromQuery] string? type = null)
+    public async Task<IActionResult> DeleteAll([FromQuery] string? placement = null, [FromQuery] string? type = null, [FromQuery] string? market = null)
     {
         var q = _db.Ads.AsQueryable();
+        // "حذف الكل" من داخل متجر يحذف إعلانات هذا المتجر فقط، ولا يمس المشتركة ولا باقي المتاجر.
+        if (!string.IsNullOrWhiteSpace(market))
+        {
+            var store = await _db.ParseStoreAsync(market);
+            if (!store.Ok) return BadRequest(new { message = MarketQueries.UnknownStore });
+            q = q.Where(x => x.MarketId == store.Id);
+        }
         if (!string.IsNullOrWhiteSpace(placement)) q = q.Where(x => x.Placement == placement.Trim());
         if (!string.IsNullOrWhiteSpace(type)) q = q.Where(x => x.Type == ParseType(type));
 

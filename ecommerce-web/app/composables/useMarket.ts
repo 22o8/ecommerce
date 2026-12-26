@@ -3,7 +3,10 @@ export type Market = {
   code: string
   nameAr: string
   nameEn?: string
+  storeName?: string
   flagUrl?: string
+  logoUrl?: string
+  coverUrl?: string
   isActive?: boolean
 }
 /** دولة داخل لوحة الإدارة: full = الدولة كاملة، وإلا categories = الأقسام المسموحة فقط */
@@ -15,6 +18,7 @@ export type AdminMarket = Market & { full: boolean; categories: string[] }
  */
 export function useMarket() {
   const api = useApi()
+  const { locale } = useI18n()
   const saved = useCookie<string | null>('market', { default: () => null, path: '/' })
   // دولة هذه الصفحة المفتوحة، تبقى ثابتة حتى لو تبويب ثاني غيّر الكوكي
   const code = useState<string>('market-code', () => String(saved.value || ''))
@@ -23,6 +27,16 @@ export function useMarket() {
 
   const current = computed(() => markets.value.find((m) => m.code === code.value) || markets.value.find((m) => m.isActive !== false) || null)
   const currentAdmin = computed(() => adminMarkets.value.find((m) => m.code === code.value) || null)
+
+  const marketName = (m: Market) => (locale.value === 'en' ? m.nameEn || m.nameAr : m.nameAr)
+  const storeName = (m: Market) => m.storeName || marketName(m)
+
+  /** شعار المتجر المفتوح. المتجر الأساسي (أو إذا القائمة ما وصلت) يستخدم شعار الموقع، وغيره صورته الخاصة. */
+  function storeLogo(siteLogo: string) {
+    const m = current.value
+    if (!m || m.code === 'kr') return m?.logoUrl ? api.buildAssetUrl(m.logoUrl) : siteLogo
+    return api.buildAssetUrl(m.logoUrl || m.coverUrl || m.flagUrl) || siteLogo
+  }
 
   function save(next: string) {
     document.cookie = `market=${encodeURIComponent(next)}; path=/; max-age=31536000; samesite=lax`
@@ -52,5 +66,5 @@ export function useMarket() {
     else window.location.reload()
   }
 
-  return { code, markets, adminMarkets, current, currentAdmin, save, load, loadAdmin, select }
+  return { code, markets, adminMarkets, current, currentAdmin, marketName, storeName, storeLogo, save, load, loadAdmin, select }
 }

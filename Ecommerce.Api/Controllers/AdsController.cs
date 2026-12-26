@@ -23,7 +23,7 @@ public class AdsController : ControllerBase
 
     // GET /api/ads/active?placement=home_top&type=banner&productId=...
     [HttpGet("active")]
-    public async Task<IActionResult> Active([FromQuery] string? placement = null, [FromQuery] string? type = null, [FromQuery] Guid? productId = null)
+    public async Task<IActionResult> Active([FromQuery] string? placement = null, [FromQuery] string? type = null, [FromQuery] Guid? productId = null, [FromQuery] string? market = null)
     {
         var now = DateTimeOffset.UtcNow;
         var q = _db.Ads.AsNoTracking().Where(x => x.IsEnabled);
@@ -42,6 +42,15 @@ public class AdsController : ControllerBase
                 "slider" or "carousel" => q.Where(x => x.Type == AdType.Slider),
                 _ => q
             };
+        }
+
+        // إعلان المنتج مربوط بمنتجه مباشرة. الباقي: إعلانات المتجر المختار + إعلانات كل المتاجر.
+        if (!productId.HasValue)
+        {
+            var marketId = await _db.ResolveMarketAsync(market, User);
+            q = marketId is Guid id
+                ? q.Where(x => x.MarketId == null || x.MarketId == id)
+                : q.Where(x => x.MarketId == null || _db.Markets.Any(m => m.Id == x.MarketId && m.IsActive));
         }
 
         // time window

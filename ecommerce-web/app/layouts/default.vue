@@ -2,7 +2,8 @@
   <div class="min-h-screen bg-app relative overflow-x-clip">
     <GlobalEffects />
     <AppNavbar />
-    <div class="global-ads-reserve global-ads-reserve--top">
+    <!-- قبل اختيار المتجر تظهر بطاقات المتاجر أولاً، وبعدها إعلانات المتجر المختار -->
+    <div v-if="!choosing" class="global-ads-reserve global-ads-reserve--top">
       <GlobalAds zone="top" />
     </div>
 
@@ -11,7 +12,7 @@
     </main>
 
 
-    <div class="global-ads-reserve global-ads-reserve--bottom">
+    <div v-if="!choosing" class="global-ads-reserve global-ads-reserve--bottom">
       <GlobalAds zone="bottom" />
     </div>
     <AppFooter />
@@ -47,6 +48,10 @@ import GlobalAds from '~/components/appearance/GlobalAds.vue'
 import PageNavigationControls from '~/components/PageNavigationControls.vue'
 import NewUserWelcomeModal from '~/components/NewUserWelcomeModal.vue'
 const { t } = useI18n()
+const route = useRoute()
+const { code: marketCode, markets, load: loadMarkets } = useMarket()
+await callOnce('markets', () => loadMarkets())
+const choosing = computed(() => route.path === '/' && !marketCode.value && markets.value.length > 1)
 const config = useRuntimeConfig()
 const whats = String((config.public as any).whatsappNumber || '').trim()
 const showWaHint = ref(false)

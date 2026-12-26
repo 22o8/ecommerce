@@ -1,7 +1,7 @@
 // ecommerce-web/server/api/bff/[...path].ts
 import { readMultipartFormData, readRawBody } from 'h3'
 
-const MARKET_ROUTES = /^(products(\/(featured|discounts|top-rated|search))?|brands|categories\/active|packages|admin\/(products|brands|categories))\/?$/i
+const MARKET_ROUTES = /^(products(\/(featured|discounts|top-rated|search))?|brands|categories\/active|packages|ads\/active|admin\/(products|brands|categories|ads|brand-discounts|packages(\/product-search)?))\/?$/i
 
 export default defineEventHandler(async (event) => {
   try {

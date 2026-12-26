@@ -512,7 +512,10 @@ public static class DbBootstrapper
                 ""Code"" character varying(20) NOT NULL,
                 ""NameAr"" character varying(80) NOT NULL,
                 ""NameEn"" character varying(80) NOT NULL DEFAULT '',
+                ""StoreName"" character varying(80) NOT NULL DEFAULT '',
                 ""FlagUrl"" character varying(2000) NOT NULL DEFAULT '',
+                ""LogoUrl"" character varying(2000) NOT NULL DEFAULT '',
+                ""CoverUrl"" character varying(2000) NOT NULL DEFAULT '',
                 ""SortOrder"" integer NOT NULL DEFAULT 0,
                 ""IsActive"" boolean NOT NULL DEFAULT TRUE,
                 ""CreatedAt"" timestamp with time zone NOT NULL DEFAULT now(),
@@ -522,12 +525,12 @@ public static class DbBootstrapper
             @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_Markets_Code"" ON ""Markets"" (""Code"");",
 
             // أول تشغيل فقط، حتى لا ترجع دولة حذفها الأدمن.
-            @"INSERT INTO ""Markets"" (""Id"", ""Code"", ""NameAr"", ""NameEn"", ""FlagUrl"", ""SortOrder"")
+            @"INSERT INTO ""Markets"" (""Id"", ""Code"", ""NameAr"", ""NameEn"", ""StoreName"", ""FlagUrl"", ""CoverUrl"", ""SortOrder"", ""IsActive"")
               SELECT v.* FROM (VALUES
-                ('a0000000-0000-4000-8000-000000000001'::uuid, 'kr', 'كوريا الجنوبية', 'South Korea', '/flags/kr.svg', 1),
-                ('a0000000-0000-4000-8000-000000000002'::uuid, 'th', 'تايلند', 'Thailand', '/flags/th.svg', 2),
-                ('a0000000-0000-4000-8000-000000000003'::uuid, 'jp', 'اليابان', 'Japan', '/flags/jp.svg', 3),
-                ('a0000000-0000-4000-8000-000000000004'::uuid, 'eu', 'السوق الأوروبي', 'European market', '/flags/eu.svg', 4)
+                ('a0000000-0000-4000-8000-000000000001'::uuid, 'kr', 'السوق الكوري', 'Korean market', 'Dr.Seoul Beauty', '/flags/kr.svg', '/covers/kr.svg', 1, TRUE),
+                ('a0000000-0000-4000-8000-000000000002'::uuid, 'th', 'السوق التايلندي', 'Thai market', 'RAMA Thai', '/flags/th.svg', '/covers/th.svg', 2, TRUE),
+                ('a0000000-0000-4000-8000-000000000003'::uuid, 'jp', 'السوق الياباني', 'Japanese market', 'RAMA Japan', '/flags/jp.svg', '/covers/jp.svg', 3, TRUE),
+                ('a0000000-0000-4000-8000-000000000004'::uuid, 'eu', 'السوق الأوروبي', 'European market', '', '/flags/eu.svg', '/covers/eu.svg', 4, FALSE)
               ) AS v
               WHERE NOT EXISTS (SELECT 1 FROM ""Markets"")
               ON CONFLICT DO NOTHING;",
@@ -550,6 +553,16 @@ public static class DbBootstrapper
             // مفتاح القسم فريد داخل الدولة فقط، حتى يكون لكل دولة قسم serum مثلاً.
             @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_Categories_MarketId_Key"" ON ""Categories"" (""MarketId"", ""Key"");",
             @"DROP INDEX IF EXISTS ""IX_Categories_Key"";",
+
+            // الإعلانات الموجودة تتبع المتجر الكوري. ترحيب الحساب الجديد يبقى لكل المتاجر لأن الحساب موحد.
+            @"ALTER TABLE IF EXISTS ""Ads""
+              ADD COLUMN IF NOT EXISTS ""MarketId"" uuid NULL DEFAULT 'a0000000-0000-4000-8000-000000000001'
+                REFERENCES ""Markets""(""Id"") ON DELETE RESTRICT;",
+            @"UPDATE ""Ads"" SET ""MarketId"" = NULL
+              WHERE ""MarketId"" IS NOT NULL AND (""IsNewUserOnly"" OR ""Placement"" = 'welcome_new_user');",
+
+            @"ALTER TABLE IF EXISTS ""Coupons""
+              ADD COLUMN IF NOT EXISTS ""MarketId"" uuid NULL REFERENCES ""Markets""(""Id"") ON DELETE RESTRICT;",
 
             @"CREATE TABLE IF NOT EXISTS ""Partners"" (
                 ""Id"" uuid NOT NULL,

@@ -21,7 +21,10 @@ public class AdminMarketsController(AppDbContext db, IObjectStorage storage) : C
         [MaxLength(20)] public string? Code { get; set; }
         [Required, MaxLength(80)] public string NameAr { get; set; } = "";
         [MaxLength(80)] public string? NameEn { get; set; }
+        [MaxLength(80)] public string? StoreName { get; set; }
         [MaxLength(2000)] public string? FlagUrl { get; set; }
+        [MaxLength(2000)] public string? LogoUrl { get; set; }
+        [MaxLength(2000)] public string? CoverUrl { get; set; }
         public int SortOrder { get; set; }
         public bool IsActive { get; set; } = true;
     }
@@ -31,10 +34,11 @@ public class AdminMarketsController(AppDbContext db, IObjectStorage storage) : C
         => Ok(await db.Markets.AsNoTracking().OrderBy(m => m.SortOrder).ThenBy(m => m.CreatedAt)
             .Select(m => new
             {
-                m.Id, m.Code, m.NameAr, m.NameEn, m.FlagUrl, m.SortOrder, m.IsActive,
+                m.Id, m.Code, m.NameAr, m.NameEn, m.StoreName, m.FlagUrl, m.LogoUrl, m.CoverUrl, m.SortOrder, m.IsActive,
                 products = db.Products.Count(p => p.MarketId == m.Id),
                 brands = db.Brands.Count(b => b.MarketId == m.Id),
                 categories = db.Categories.Count(c => c.MarketId == m.Id),
+                ads = db.Ads.Count(a => a.MarketId == m.Id),
                 partners = db.PartnerScopes.Where(s => s.MarketId == m.Id).Select(s => s.PartnerId).Distinct().Count()
             }).ToListAsync(ct));
 
@@ -42,8 +46,8 @@ public class AdminMarketsController(AppDbContext db, IObjectStorage storage) : C
     public async Task<IActionResult> Create([FromBody] SaveMarketRequest req, CancellationToken ct)
     {
         var code = (req.Code ?? "").Trim().ToLowerInvariant();
-        // "default" كلمة محجوزة: الموقع يرسلها قبل ما يختار الزائر دولة.
-        if (!Regex.IsMatch(code, "^[a-z]{2,20}$") || code == "default")
+        // كلمتان محجوزتان: "default" يرسلها الموقع قبل اختيار الدولة، و "all" تعني كل المتاجر.
+        if (!Regex.IsMatch(code, "^[a-z]{2,20}$") || code is "default" or "all")
             return BadRequest(new { message = "رمز الدولة لازم يكون حروف إنكليزية فقط، مثل tr أو usa." });
         if (string.IsNullOrWhiteSpace(req.NameAr)) return BadRequest(new { message = "اسم الدولة مطلوب." });
         if (await db.Markets.AnyAsync(m => m.Code == code, ct))
@@ -80,8 +84,9 @@ public class AdminMarketsController(AppDbContext db, IObjectStorage storage) : C
         if (m is null) return NotFound(new { message = "الدولة غير موجودة." });
         if (id == Market.DefaultId) return BadRequest(new { message = "هذه الدولة الأساسية، تقدر تخفيها بس ما تنحذف." });
         if (await db.Products.AnyAsync(p => p.MarketId == id, ct) || await db.Brands.AnyAsync(b => b.MarketId == id, ct)
-            || await db.Categories.AnyAsync(c => c.MarketId == id, ct) || await db.PartnerScopes.AnyAsync(s => s.MarketId == id, ct))
-            return BadRequest(new { message = "الدولة بيها منتجات أو براندات أو أقسام أو شركاء. اخفيها بدل الحذف." });
+            || await db.Categories.AnyAsync(c => c.MarketId == id, ct) || await db.PartnerScopes.AnyAsync(s => s.MarketId == id, ct)
+            || await db.Ads.AnyAsync(a => a.MarketId == id, ct) || await db.Coupons.AnyAsync(c => c.MarketId == id, ct))
+            return BadRequest(new { message = "المتجر بيه منتجات أو براندات أو أقسام أو إعلانات أو كوبونات أو شركاء. اخفيه بدل الحذف." });
         if (m.IsActive && !await db.Markets.AnyAsync(x => x.Id != id && x.IsActive, ct))
             return BadRequest(new { message = "لازم تبقى دولة واحدة ظاهرة على الأقل." });
 
@@ -93,12 +98,12 @@ public class AdminMarketsController(AppDbContext db, IObjectStorage storage) : C
 
     [HttpPost("upload")]
     [RequestSizeLimit(20_000_000)]
-    public async Task<IActionResult> UploadFlag([FromForm] IFormFile? file, CancellationToken ct)
+    public async Task<IActionResult> UploadImage([FromForm] IFormFile? file, CancellationToken ct)
     {
-        if (file is null || file.Length == 0) return BadRequest(new { message = "اختر صورة العلم." });
+        if (file is null || file.Length == 0) return BadRequest(new { message = "اختر صورة." });
         var optimized = await ImageOptimizer.OptimizeImageToWebpAsync(file, ct);
         await using var stream = optimized.Stream;
-        var stored = await storage.UploadAsync(stream, $"uploads/flags/{Guid.NewGuid():N}{optimized.Extension}", optimized.ContentType, ct);
+        var stored = await storage.UploadAsync(stream, $"uploads/markets/{Guid.NewGuid():N}{optimized.Extension}", optimized.ContentType, ct);
         return Ok(new { url = stored.Url });
     }
 
@@ -106,7 +111,10 @@ public class AdminMarketsController(AppDbContext db, IObjectStorage storage) : C
     {
         m.NameAr = req.NameAr.Trim();
         m.NameEn = (req.NameEn ?? "").Trim();
+        m.StoreName = (req.StoreName ?? "").Trim();
         m.FlagUrl = (req.FlagUrl ?? "").Trim();
+        m.LogoUrl = (req.LogoUrl ?? "").Trim();
+        m.CoverUrl = (req.CoverUrl ?? "").Trim();
         m.SortOrder = req.SortOrder;
         m.IsActive = req.IsActive;
     }
@@ -130,7 +138,7 @@ public class AdminMyMarketsController(AdminScope scope) : ControllerBase
             var categories = full
                 ? new List<string>()
                 : await scope.Categories().Where(c => c.MarketId == m.Id && c.ParentId == null && c.Section == "regular").Select(c => c.Key).ToListAsync(ct);
-            result.Add(new { m.Id, m.Code, m.NameAr, m.NameEn, m.FlagUrl, m.IsActive, full, categories });
+            result.Add(new { m.Id, m.Code, m.NameAr, m.NameEn, m.StoreName, m.FlagUrl, m.IsActive, full, categories });
         }
         return Ok(result);
     }

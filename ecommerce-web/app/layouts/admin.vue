@@ -118,7 +118,7 @@
 
         <!-- Main -->
         <main class="flex-1 min-w-0 overflow-x-hidden admin-main-shell">
-          <MarketBar v-if="ready && marketPage" admin class="relative z-[1] mb-4" />
+          <MarketBar v-if="ready && marketPage" class="relative z-[1] mb-4" />
           <div v-if="noAccess" class="card-soft p-8 text-center rtl-text">
             حسابك موقوف أو ما عنده دولة مخصصة. تواصل مع إدارة المتجر.
           </div>
@@ -146,7 +146,7 @@ const { loadAdmin, currentAdmin, adminMarkets, code: marketCode, save: saveMarke
 useEventListener('focus', () => marketCode.value && saveMarket(marketCode.value))
 const ready = ref(false)
 const noAccess = computed(() => ready.value && auth.isPartner && !adminMarkets.value.length)
-const marketPage = computed(() => /^\/admin\/(products|brands|categories|problem-categories)(\/|$)/.test(route.path))
+const marketPage = computed(() => /^\/admin\/(products|brands|brand-discounts|categories|problem-categories|packages|ads)(\/|$)/.test(route.path))
 onMounted(async () => {
   try {
     await loadAdmin()
@@ -159,7 +159,7 @@ onMounted(async () => {
 
 const allLinks = computed(() => [
   { to: '/admin', label: t('admin.overview'), icon: 'mdi:view-dashboard-outline' },
-  { to: '/admin/markets', label: 'الدول والأسواق', icon: 'mdi:earth' },
+  { to: '/admin/markets', label: 'المتاجر والدول', icon: 'mdi:earth' },
   { to: '/admin/partners', label: 'الشركاء والصلاحيات', icon: 'mdi:handshake-outline' },
   { to: '/admin/activities', label: 'حركات الإدارة', icon: 'mdi:history' },
   // `admin.products` and `admin.brands` are objects (they contain title/hint/etc),

@@ -178,7 +178,9 @@ const problemCards = computed(() => {
 })
 
 const { buildAssetUrl } = useApi()
-const heroLogo = computed(() => appearance.data.siteLogoUrl ? buildAssetUrl(appearance.data.siteLogoUrl) : siteLogoSrc)
+const { code: marketCode, markets, current: store, load: loadMarkets, storeName, marketName, storeLogo, select } = useMarket()
+await callOnce('markets', () => loadMarkets())
+const heroLogo = computed(() => storeLogo(appearance.data.siteLogoUrl ? buildAssetUrl(appearance.data.siteLogoUrl) : siteLogoSrc))
 
 const homeAds = useState<any[]>('home-inline-ads', () => [])
 const sliderPackages = ref<any[]>([])
@@ -431,8 +433,11 @@ useAdvancedSeo({
 
 <template>
   <div class="min-h-screen home-page-shell">
-    <section class="mx-auto max-w-[92rem] px-4 pt-4 lg:px-6">
-      <MarketBar />
+    <!-- أول زيارة: يختار المتجر. بعدها يبدّله من أعلى الصفحة -->
+    <section v-if="!marketCode && markets.length > 1" class="mx-auto max-w-[92rem] px-4 pt-4 lg:px-6">
+      <h2 class="text-2xl font-black rtl-text md:text-3xl">{{ t('markets.title') }}</h2>
+      <p class="mb-5 mt-1 text-sm text-muted rtl-text">{{ t('markets.hint') }}</p>
+      <StoreCards :stores="markets" @pick="(m) => select(m.code)" />
     </section>
 
     <section class="mx-auto max-w-[92rem] px-4 pt-8 pb-8 lg:px-6 lg:pt-12">
@@ -494,6 +499,11 @@ useAdvancedSeo({
             </div>
           </div>
 
+          <div v-if="store && markets.length > 1" class="mb-4 text-center md:text-start">
+            <div class="text-3xl font-black keep-ltr md:text-4xl">{{ storeName(store) }}</div>
+            <div v-if="store.storeName" class="mt-1 text-sm font-bold text-muted rtl-text">{{ marketName(store) }}</div>
+          </div>
+
           <div class="home-luxury-hero__actions home-luxury-hero__actions--moved">
             <NuxtLink to="/products" class="home-luxury-hero__primary">
               {{ t('homeHero.shopNow') }}
@@ -516,8 +526,8 @@ useAdvancedSeo({
             <div class="home-luxury-hero__orb home-luxury-hero__orb--large home-luxury-hero__orb--logo">
               <SmartImage
                 :src="heroLogo"
-                alt="DR SEOUL BEAUTY"
-                title="DR SEOUL BEAUTY"
+                :alt="store ? storeName(store) : 'DR SEOUL BEAUTY'"
+                :title="store ? storeName(store) : 'DR SEOUL BEAUTY'"
                 width="360"
                 height="360"
                 sizes="320px"
