@@ -1,4 +1,10 @@
 // nuxt.config.ts
+// عناوين السيرفر القديم المتوقف تنهمل حتى لو بقت بإعدادات Vercel
+const envApiOrigin = (process.env.NUXT_API_ORIGIN || process.env.NUXT_PUBLIC_API_BASE || '').replace(/\/api\/?$/, '')
+const backendOrigin = /^https?:/.test(envApiOrigin) && !/fly\.dev|api\.drseoulbeauty\.store/.test(envApiOrigin)
+  ? envApiOrigin
+  : 'https://drseoul-api.onrender.com'
+
 export default defineNuxtConfig({
   compatibilityDate: '2026-01-05',
 
@@ -7,13 +13,7 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     // Server-only backend origin (WITHOUT /api)
-    apiOrigin:
-      process.env.NUXT_API_ORIGIN ||
-      (process.env.NUXT_PUBLIC_API_BASE
-        ? process.env.NUXT_PUBLIC_API_BASE.replace(/\/api\/?$/, '')
-        : undefined) ||
-      // ✅ الافتراضي: Render (حسب بنية مشروعك)
-      'https://ecommerce-api-22o8.fly.dev',
+    apiOrigin: backendOrigin,
 
     public: {
       // سعر التحويل الافتراضي (قابل للتعديل من ENV)
@@ -31,12 +31,7 @@ export default defineNuxtConfig({
         : '/api/bff',
 
       // Public backend origin (WITHOUT /api)
-      apiOrigin:
-        process.env.NUXT_API_ORIGIN ||
-        (process.env.NUXT_PUBLIC_API_BASE
-          ? process.env.NUXT_PUBLIC_API_BASE.replace(/\/api\/?$/, '')
-          : undefined) ||
-        'https://ecommerce-api-22o8.fly.dev',
+      apiOrigin: backendOrigin,
 
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://drseoulbeauty.store',
       siteName: process.env.NUXT_PUBLIC_SITE_NAME || 'DR SEOUL BEAUTY',
@@ -113,7 +108,7 @@ export default defineNuxtConfig({
       xl: 1280,
       xxl: 1536,
     },
-    domains: ['drseoulbeauty.store', 'api.drseoulbeauty.store', 'ecommerce-api-22o8.fly.dev', 'img.drseoulbeauty.store', 'pub-8972ea047b9a4be1a8fdddc3c996a48d.r2.dev'],
+    domains: ['drseoulbeauty.store', 'api.drseoulbeauty.store', 'drseoul-api.onrender.com', 'img.drseoulbeauty.store', 'pub-8972ea047b9a4be1a8fdddc3c996a48d.r2.dev'],
   },
 
   nitro: {

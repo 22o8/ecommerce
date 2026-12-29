@@ -20,6 +20,7 @@
         <div class="flex items-center gap-3">
           <img v-if="m.flagUrl" :src="buildAssetUrl(m.flagUrl)" alt="" width="60" height="40" class="flag" />
           <span v-else class="flag flag--text keep-ltr">{{ m.code.toUpperCase() }}</span>
+          <img v-if="m.logoUrl" :src="buildAssetUrl(m.logoUrl)" alt="" width="40" height="40" class="logo" />
           <div class="min-w-0 flex-1">
             <div class="font-black truncate">{{ m.storeName || m.nameAr }}</div>
             <div class="text-xs admin-muted truncate">{{ m.nameAr }} · {{ m.code }}</div>
@@ -60,8 +61,9 @@
             </div>
             <div v-for="pic in pictures" :key="pic.key">
               <span class="text-xs admin-muted rtl-text">{{ pic.label }}</span>
+              <img v-if="pic.key === 'coverUrl' && form.coverUrl" :src="buildAssetUrl(form.coverUrl)" alt="" width="800" height="300" class="cover mb-2 mt-1" />
               <div class="flex items-center gap-3">
-                <img v-if="form[pic.key]" :src="buildAssetUrl(form[pic.key])" alt="" width="60" height="40" class="flag" />
+                <img v-if="pic.key !== 'coverUrl' && form[pic.key]" :src="buildAssetUrl(form[pic.key])" alt="" width="60" height="40" class="flag" />
                 <input type="file" accept="image/*" class="admin-input" :aria-label="pic.label" :disabled="uploading" @change="uploadPicture($event, pic.key)" />
                 <button v-if="form[pic.key]" type="button" class="text-sm text-red-500 rtl-text" @click="form[pic.key] = ''">إزالة</button>
               </div>
@@ -97,9 +99,9 @@ const uploading = ref(false)
 const error = ref('')
 const editing = ref(false)
 const pictures = [
-  { key: 'coverUrl', label: 'صورة بطاقة المتجر (عرضية)' },
+  { key: 'coverUrl', label: 'خلفية المتجر (صورة عرضية)' },
   { key: 'flagUrl', label: 'علم الدولة' },
-  { key: 'logoUrl', label: 'شعار المتجر (اختياري)' },
+  { key: 'logoUrl', label: 'لوغو المتجر' },
 ] as const
 const blank = { nameAr: '', nameEn: '', storeName: '', flagUrl: '', logoUrl: '', coverUrl: '' }
 /** كل الحقول القابلة للحفظ. الحفظ يستبدلها كلها، فلازم تنرسل كاملة دائماً. */
@@ -180,6 +182,7 @@ onMounted(load)
 .admin-input:disabled{ opacity:.6; }
 .cover{ width:100%; height:120px; object-fit:cover; border-radius:14px; }
 .flag{ width:60px; height:40px; flex:0 0 auto; object-fit:cover; border-radius:8px; border:1px solid rgb(var(--border)); }
+.logo{ width:40px; height:40px; flex:0 0 auto; object-fit:contain; border-radius:8px; }
 .flag--text{ display:grid; place-items:center; font-weight:900; background:rgb(var(--surface-2)); }
 .badge{ display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border-radius:999px; border:1px solid rgb(var(--border)); font-weight:900; font-size:.85rem; }
 .badge-on{ border-color:rgba(16,185,129,.35); background:rgba(16,185,129,.12); }

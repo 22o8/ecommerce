@@ -166,7 +166,7 @@ const allLinks = computed(() => [
   // so we must use a string key for the sidebar label.
   { to: '/admin/products', label: t('admin.productsLabel'), icon: 'mdi:cube-outline' },
   { to: '/admin/brands', label: t('admin.brandsLabel'), icon: 'mdi:storefront-outline' },
-  { to: '/admin/brand-discounts', label: t('admin.brandDiscountsNav') || 'تخفيضات البراندات', icon: 'mdi:tag-percent-outline' },
+  { to: '/admin/brand-discounts', label: t('admin.brandDiscountsNav') || 'تخفيضات البراندات', icon: 'mdi:sale-outline' },
   { to: '/admin/orders', label: t('admin.orders'), icon: 'mdi:receipt-text-outline' },
   { to: '/admin/purchase-invoices', label: 'فواتير الشراء', icon: 'mdi:cash-register' },
   { to: '/admin/loyalty', label: 'النقاط والمشاركات', icon: 'mdi:gift-outline' },

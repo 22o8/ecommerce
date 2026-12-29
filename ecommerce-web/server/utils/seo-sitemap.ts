@@ -11,7 +11,7 @@ export function siteUrlFromConfig() {
 
 export function backendOrigin() {
   const config = useRuntimeConfig()
-  return String((config as any)?.apiOrigin || (config.public as any)?.apiOrigin || 'https://ecommerce-api-22o8.fly.dev').replace(/\/$/, '')
+  return String((config as any)?.apiOrigin || (config.public as any)?.apiOrigin || 'https://drseoul-api.onrender.com').replace(/\/$/, '')
 }
 
 export function urlset(urls: Array<{ loc: string; lastmod?: string; changefreq?: string; priority?: string }>) {

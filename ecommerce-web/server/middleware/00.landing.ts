@@ -1,6 +1,6 @@
-// الموقع صار واجهة تعريفية بالتطبيق فقط.
-// حتى يرجع المتجر الكامل: غيّر القيمة إلى false وانشر.
-const APP_LANDING_ONLY = true
+// الموقع صار واجهة تعريفية بالتطبيق فقط، وتبقى لوحة الأدمن وتسجيل الدخول شغالة.
+// حتى يرجع المتجر الكامل: غيّر القيمة بملف shared/landing.ts إلى false وانشر.
+import { APP_LANDING_ONLY, isOpenPage } from '../../shared/landing'
 
 const page = (whatsapp: string, instagram: string, email: string) => `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -54,13 +54,14 @@ const attr = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g
 export default defineEventHandler((event) => {
   if (!APP_LANDING_ONLY) return
   const path = getRequestURL(event).pathname
-  if (path === '/robots.txt') return
+  // السيرفر نفسه يتحقق من صلاحية كل طلب يمر من /api
+  if (path === '/robots.txt' || path.startsWith('/api/') || path.startsWith('/_')) return
+  if (isOpenPage(path)) {
+    setResponseHeader(event, 'x-robots-tag', 'noindex, nofollow')
+    return
+  }
 
   setResponseHeader(event, 'cache-control', 'no-store')
-  if (path.startsWith('/api/')) {
-    setResponseStatus(event, 503)
-    return { message: 'المتجر متوفر من التطبيق فقط' }
-  }
   // تحويل مؤقت (302) حتى نكدر نرجع الصفحات القديمة بدون ما تتأثر الروابط
   if (path !== '/') return sendRedirect(event, '/', 302)
 

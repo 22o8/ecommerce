@@ -216,7 +216,7 @@ onMounted(loadData)
         <strong>{{ stats.totalProducts }}</strong>
       </div>
       <div class="bd-stat danger">
-        <Icon name="mdi:tag-percent-outline" />
+        <Icon name="mdi:sale-outline" />
         <span>{{ t('admin.brandDiscountsDiscountedProducts') }}</span>
         <strong>{{ stats.discountedProducts }}</strong>
       </div>
