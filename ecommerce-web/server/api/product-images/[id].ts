@@ -25,8 +25,8 @@ export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   // ✅ نفس مصدر الـ API المستخدم في باقي السيرفر routes
   const apiOrigin = String(
-    (config as any).public?.apiOrigin ||
-      (config as any).apiOrigin ||
+    (config as any).public?.backendOrigin ||
+      (config as any).backendOrigin ||
       'https://ecommerce-api-endk.onrender.com'
   )
     .replace(/\/$/, '')

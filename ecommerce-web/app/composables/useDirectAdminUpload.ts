@@ -6,7 +6,7 @@ export type DirectUploadOptions = {
 function apiOriginFromRuntime() {
   const config = useRuntimeConfig()
   const pub: any = config.public || {}
-  const raw = String(pub.apiOrigin || pub.apiBase || '').trim()
+  const raw = String(pub.backendOrigin || pub.apiBase || '').trim()
   if (!raw || !raw.startsWith('http')) return ''
   return raw.replace(/\/$/, '').replace(/\/api$/i, '')
 }

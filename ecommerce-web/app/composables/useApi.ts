@@ -29,7 +29,7 @@ export function buildAssetUrl(p?: string | null) {
 
   const config = useRuntimeConfig()
   const apiBase = String((config.public as any)?.apiBase || '').replace(/\/$/, '')
-  const apiOrigin = String((config.public as any)?.apiOrigin || '').replace(/\/$/, '')
+  const apiOrigin = String((config.public as any)?.backendOrigin || '').replace(/\/$/, '')
   const r2PublicUrl = String((config.public as any)?.r2PublicUrl || '').replace(/\/$/, '')
   const r2LegacyPublicUrl = String((config.public as any)?.r2LegacyPublicUrl || '').replace(/\/$/, '')
 
@@ -124,9 +124,9 @@ export function useApi() {
   // رابط الباك (بدون /api) — يستخدم لبناء روابط الصور والملفات
   // إذا apiBase يحتوي /api، نرجّع الأصل تلقائياً حتى ما يصير /api/uploads...
   const apiOriginRaw = String(
-    (config.public as any)?.apiOrigin ||
+    (config.public as any)?.backendOrigin ||
     (config.public as any)?.apiBase ||
-    (config as any)?.apiOrigin ||
+    (config as any)?.backendOrigin ||
     ''
   ).trim()
 

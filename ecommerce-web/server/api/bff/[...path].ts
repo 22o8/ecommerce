@@ -8,8 +8,8 @@ export default defineEventHandler(async (event) => {
     const config = useRuntimeConfig()
 
     const apiOrigin =
-      (config as any).apiOrigin ||
-      (config.public as any).apiOrigin ||
+      (config as any).backendOrigin ||
+      (config.public as any).backendOrigin ||
       process.env.NUXT_API_ORIGIN ||
       process.env.NUXT_PUBLIC_API_ORIGIN
 

@@ -4,8 +4,8 @@ export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
 
   const apiOriginRaw =
-    (config as any).apiOrigin ||
-    (config.public as any).apiOrigin ||
+    (config as any).backendOrigin ||
+    (config.public as any).backendOrigin ||
     process.env.NUXT_PUBLIC_API_ORIGIN ||
     process.env.NUXT_API_ORIGIN
 
@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
     throw createError({
       statusCode: 500,
       statusMessage:
-        "Missing API origin. Set runtimeConfig.public.apiOrigin (NUXT_PUBLIC_API_ORIGIN).",
+        "Missing API origin. Set runtimeConfig.public.backendOrigin (NUXT_PUBLIC_API_ORIGIN).",
     })
   }
 

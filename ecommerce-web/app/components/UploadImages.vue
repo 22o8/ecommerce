@@ -178,7 +178,7 @@ const normalizeResponseToUrls = (res: UploadResponse): string[] => {
 
 const getApiOrigin = () => {
   const config = useRuntimeConfig()
-  const raw = String((config.public as any)?.apiOrigin || (config.public as any)?.apiBase || '').trim()
+  const raw = String((config.public as any)?.backendOrigin || (config.public as any)?.apiBase || '').trim()
   if (!raw || !raw.startsWith('http')) return ''
   return raw.replace(/\/$/, '').replace(/\/api$/i, '')
 }

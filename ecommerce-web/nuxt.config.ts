@@ -1,5 +1,6 @@
 // nuxt.config.ts
-// عناوين السيرفر القديم المتوقف تنهمل حتى لو بقت بإعدادات Vercel
+// عناوين السيرفر القديم المتوقف تنهمل حتى لو بقت بإعدادات Vercel.
+// اسم المفتاح backendOrigin مقصود: NUXT_API_ORIGIN القديم ما يكدر يبدله وقت التشغيل، و NUXT_BACKEND_ORIGIN يكدر.
 const envApiOrigin = (process.env.NUXT_API_ORIGIN || process.env.NUXT_PUBLIC_API_BASE || '').replace(/\/api\/?$/, '')
 const backendOrigin = /^https?:/.test(envApiOrigin) && !/fly\.dev|api\.drseoulbeauty\.store/.test(envApiOrigin)
   ? envApiOrigin
@@ -13,7 +14,7 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     // Server-only backend origin (WITHOUT /api)
-    apiOrigin: backendOrigin,
+    backendOrigin,
 
     public: {
       // سعر التحويل الافتراضي (قابل للتعديل من ENV)
@@ -31,7 +32,7 @@ export default defineNuxtConfig({
         : '/api/bff',
 
       // Public backend origin (WITHOUT /api)
-      apiOrigin: backendOrigin,
+      backendOrigin,
 
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://drseoulbeauty.store',
       siteName: process.env.NUXT_PUBLIC_SITE_NAME || 'DR SEOUL BEAUTY',
