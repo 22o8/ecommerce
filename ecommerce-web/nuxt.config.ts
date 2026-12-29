@@ -1,6 +1,8 @@
 // nuxt.config.ts
 // عناوين السيرفر القديم المتوقف تنهمل حتى لو بقت بإعدادات Vercel.
 // اسم المفتاح backendOrigin مقصود: NUXT_API_ORIGIN القديم ما يكدر يبدله وقت التشغيل، و NUXT_BACKEND_ORIGIN يكدر.
+import { APP_LANDING_ONLY } from './shared/landing'
+
 const envApiOrigin = (process.env.NUXT_API_ORIGIN || process.env.NUXT_PUBLIC_API_BASE || '').replace(/\/api\/?$/, '')
 const backendOrigin = /^https?:/.test(envApiOrigin) && !/fly\.dev|api\.drseoulbeauty\.store/.test(envApiOrigin)
   ? envApiOrigin
@@ -117,10 +119,23 @@ export default defineNuxtConfig({
     preset: 'vercel',
     compressPublicAssets: true,
 
+    // بوضع الواجهة: روابط المتجر القديمة ومحاولات الاختراق تنرد من شبكة Vercel نفسها، بدون تشغيل السيرفر.
+    // المستثنى: الأدمن والدخول والـ api والملفات (اللي بيها نقطة).
+    vercel: APP_LANDING_ONLY
+      ? {
+          config: {
+            routes: [
+              { src: '^/(?!(?:admin|login)(?:/|$)|api/|_)[^.]+$', status: 302, headers: { Location: '/' } },
+              { src: '^/.*\\.(?:php|xml|env|aspx?|jsp|cgi)$', status: 404 },
+            ],
+          },
+        }
+      : {},
+
     routeRules: {
       // ✅ صفحات ديناميكية لازم تكون دائمًا أحدث نسخة
       // حتى ما تحتاج Redeploy حتى يبان المنتج/التعديل.
-      '/': { headers: { 'cache-control': 'no-store' } },
+      '/': APP_LANDING_ONLY ? { prerender: true } : { headers: { 'cache-control': 'no-store' } },
       // بدون كاش مشترك: الصفحة تتغير حسب الدولة المختارة وحساب الزائر.
       '/products': { headers: { 'cache-control': 'private, no-store' } },
       '/products/**': { headers: { 'cache-control': 'private, no-store' } },
