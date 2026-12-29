@@ -13,7 +13,7 @@ public class User
     public Guid? ReferredByUserId { get; set; }
     public User? ReferredByUser { get; set; }
 
-    // "Admin" أو "User"
+    // "Admin" أو "Partner" أو "User"
     public string Role { get; set; } = "User";
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

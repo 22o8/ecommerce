@@ -49,14 +49,7 @@ public class AdminUsersController : ControllerBase
     private static string NormalizeEmail(string? email)
         => string.IsNullOrWhiteSpace(email) ? string.Empty : email.Trim().ToLowerInvariant();
 
-    private static string NormalizePhone(string? phone)
-    {
-        var p = new string((phone ?? string.Empty).Where(char.IsDigit).ToArray());
-        if (p.StartsWith("9640")) p = "964" + p[4..];
-        if (p.StartsWith("00964")) p = "964" + p[5..];
-        if (p.StartsWith("+964")) p = "964" + p[4..];
-        return p;
-    }
+    private static string NormalizePhone(string? phone) => AuthController.NormalizePhone(phone);
 
     private static string NormalizeRole(string? role)
         => string.Equals(role?.Trim(), "admin", StringComparison.OrdinalIgnoreCase) ? "Admin" : "User";
@@ -254,7 +247,8 @@ public class AdminUsersController : ControllerBase
         user.Phone = phone;
         user.FullName = CleanText(req.FullName ?? req.Name);
 
-        if (!string.IsNullOrWhiteSpace(req.Role)) user.Role = NormalizeRole(req.Role);
+        // دور الشريك يُدار من صفحة الشركاء فقط، حتى لا تنفصل الصلاحيات عن الحساب.
+        if (!string.IsNullOrWhiteSpace(req.Role) && user.Role != "Partner") user.Role = NormalizeRole(req.Role);
         if (!string.IsNullOrWhiteSpace(req.NewPassword)) user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(req.NewPassword);
         SetOptionalProps(user, req.IsActive);
 

@@ -5,6 +5,7 @@ export type WhatsappCheckoutItem = {
 
 type WhatsappMessageItem = {
   title: string
+  market?: string
   quantity: number
   price: number
   originalPrice?: number | null
@@ -45,6 +46,7 @@ export function useWhatsappCheckout() {
   const api = useApi()
   const config = useRuntimeConfig()
   const cart = useCartStore()
+  const { markets, storeName } = useMarket()
   const appliedCoupon = useState<any | null>('cart_coupon_applied', () => null)
 
   const getDeviceKey = () => {
@@ -85,6 +87,7 @@ export function useWhatsappCheckout() {
 
     const productLines = items.map((i, idx) => {
       const quantity = Math.max(1, Number(i.quantity) || 1)
+      const store = markets.value.length > 1 ? markets.value.find((m) => m.code === i.market) : undefined
       const lineTotal = (Number(i.price) || 0) * quantity
       const discountNote = i.discountPercent
         ? `\n   خصم المنتج: ${i.discountPercent}% من ${format(i.originalPrice || i.price)}`
@@ -92,6 +95,7 @@ export function useWhatsappCheckout() {
 
       return [
         `${idx + 1}) ${i.title}`,
+        ...(store ? [`   المتجر: ${storeName(store)}`] : []),
         `   الكمية: ${quantity}`,
         `   المجموع: ${format(lineTotal)}${discountNote}`
       ].join('\n')
@@ -181,6 +185,7 @@ export function useWhatsappCheckout() {
       buildCartMessage([
         {
           title,
+          market: String(product?.market ?? ''),
           quantity: Math.max(1, Number(quantity) || 1),
           price: normalizedPrice,
           originalPrice: normalizedOriginal,

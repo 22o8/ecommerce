@@ -28,6 +28,12 @@ export default defineNuxtRouteMiddleware((to) => {
     return navigateTo(`/login?redirect=${redirect}`)
   }
 
+  // الشريك: صفحات دوله وأقسامه فقط. السيرفر يتحقق من نفس الحدود مع كل طلب.
+  if (finalRole === 'partner') {
+    if (/^\/admin\/(products|brands|categories|problem-categories)(\/|$)/.test(path)) return
+    return navigateTo('/admin/products')
+  }
+
   // إذا مو أدمن
   if (finalRole !== 'admin') {
     return navigateTo('/')

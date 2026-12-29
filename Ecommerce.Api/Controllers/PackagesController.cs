@@ -14,10 +14,15 @@ public class PackagesController : ControllerBase
     public PackagesController(AppDbContext db) => _db = db;
 
     [HttpGet]
-    public async Task<IActionResult> List([FromQuery] string? placement = null)
+    public async Task<IActionResult> List([FromQuery] string? placement = null, [FromQuery] string? market = null)
     {
+        var marketId = await _db.ResolveMarketAsync(market, User);
         var q = _db.ProductPackages.AsNoTracking().Include(x => x.Items).ThenInclude(i => i.Product).Where(x => x.IsPublished);
         if (!string.IsNullOrWhiteSpace(placement)) q = q.Where(x => x.ShowInSlider && x.SliderPlacement == placement.Trim());
+        // البكج يتبع دول منتجاته، ويختفي إذا أي منتج منه من دولة مخفية.
+        q = marketId is Guid id
+            ? q.Where(x => x.Items.Any(i => i.Product!.MarketId == id))
+            : q.Where(x => !x.Items.Any(i => !_db.Markets.Any(m => m.Id == i.Product!.MarketId && m.IsActive)));
         var items = await q.OrderBy(x => x.SortOrder).ThenByDescending(x => x.CreatedAt).ToListAsync();
         return Ok(items.Select(AdminPackagesController.ToDto));
     }

@@ -24,11 +24,14 @@ public class AdminPackagesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> List()
+    public async Task<IActionResult> List([FromQuery] string? market = null)
     {
+        var marketId = await _db.ResolveMarketAsync(market, User);
         var items = await _db.ProductPackages
             .AsNoTracking()
             .Include(x => x.Items).ThenInclude(i => i.Product)
+            // البكج الفارغ ما ينعرف متجره، فيظهر بكل المتاجر حتى ما يضيع
+            .Where(x => marketId == null || !x.Items.Any() || x.Items.Any(i => i.Product!.MarketId == marketId))
             .OrderBy(x => x.SortOrder).ThenByDescending(x => x.CreatedAt)
             .ToListAsync();
         return Ok(items.Select(ToDto));
@@ -42,9 +45,10 @@ public class AdminPackagesController : ControllerBase
     }
 
     [HttpGet("product-search")]
-    public async Task<IActionResult> ProductSearch([FromQuery] string? q = null)
+    public async Task<IActionResult> ProductSearch([FromQuery] string? q = null, [FromQuery] string? market = null)
     {
         var query = _db.Products.AsNoTracking().Include(p => p.Images).AsQueryable();
+        if (await _db.ResolveMarketAsync(market, User) is Guid marketId) query = query.Where(p => p.MarketId == marketId);
         if (!string.IsNullOrWhiteSpace(q))
         {
             var term = q.Trim().ToLower();

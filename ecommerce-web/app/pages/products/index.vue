@@ -280,6 +280,7 @@ function goPage(p: number) {
 }
 
 onMounted(async () => {
+  fetchCategories()
   if (!products.items.length) await fetchProducts()
 })
 

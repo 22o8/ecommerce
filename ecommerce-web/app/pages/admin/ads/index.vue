@@ -120,6 +120,14 @@
             <input v-model.number="form.sortOrder" type="number" class="input-control" min="0" />
           </label>
 
+          <label v-if="form.type !== 'welcome'" class="field full-width">
+            <span class="field-label"><Icon name="mdi:storefront-outline" /> يظهر في</span>
+            <select v-model="form.market" class="input-control select-control">
+              <option v-if="currentAdmin" :value="currentAdmin.code">متجر {{ storeName(currentAdmin) }} فقط</option>
+              <option value="all">كل المتاجر</option>
+            </select>
+          </label>
+
           <label class="field full-width">
             <span class="field-label"><Icon name="mdi:text-short" /> الوصف المختصر</span>
             <input v-model="form.subtitle" class="input-control" placeholder="نص قصير يظهر تحت العنوان" />
@@ -321,6 +329,7 @@
               <td>
                 <strong>{{ ad.title || 'إعلان بدون عنوان' }}</strong>
                 <small>{{ ad.subtitle || 'بدون وصف' }}</small>
+                <small v-if="ad.market === 'all'">كل المتاجر</small>
                 <em class="keep-ltr">{{ ad.linkUrl || 'بدون رابط' }}</em>
               </td>
               <td><span class="pill purple-pill">{{ typeLabel(ad.type) }}</span></td>
@@ -358,6 +367,8 @@ import UiButton from '~/components/ui/UiButton.vue'
 const toast = useToast()
 const api = useApi()
 const directUpload = useDirectAdminUpload()
+const { currentAdmin, storeName } = useMarket()
+const thisStore = () => currentAdmin.value?.code || 'kr'
 
 const loading = ref(true)
 const saving = ref(false)
@@ -394,6 +405,7 @@ const allPlacements = [
 
 const form = reactive({
   type: 'slider',
+  market: thisStore(),
   placement: 'home_hero_slider',
   title: '',
   subtitle: '',
@@ -481,6 +493,7 @@ function normalizeAds(res: any): any[] {
       return {
         id: String(ad?.id ?? ad?.Id ?? crypto.randomUUID()),
         type: normalizedType,
+        market: ad?.market ?? ad?.Market ?? '',
         placement: rawPlacement,
         title: ad?.title ?? ad?.Title ?? '',
         subtitle: ad?.subtitle ?? ad?.Subtitle ?? '',
@@ -579,6 +592,7 @@ function startNewAd() {
   editingId.value = null
   Object.assign(form, {
     type: 'slider',
+    market: thisStore(),
     placement: 'home_hero_slider',
     title: '',
     subtitle: '',
@@ -613,6 +627,7 @@ function editAd(ad: any) {
   editingId.value = ad.id
   Object.assign(form, {
     type: ad.type || 'banner',
+    market: ad.market || thisStore(),
     placement: ad.placement || 'home_top',
     title: ad.title || '',
     subtitle: ad.subtitle || '',
@@ -636,6 +651,7 @@ function buildPayload() {
   const images = mediaFromForm()
   return {
     type: form.type === 'welcome' ? 'popup' : form.type,
+    market: form.type === 'welcome' ? 'all' : form.market,
     placement: form.type === 'welcome' ? 'welcome_new_user' : form.placement,
     title: form.title || '',
     subtitle: form.subtitle || null,
@@ -741,6 +757,7 @@ async function toggleAd(ad: any) {
   try {
     const body = {
       ...ad,
+      market: ad.market || undefined,
       imageUrls: mediaList(ad),
       imageUrl: primaryMedia(ad),
       isEnabled: !ad.isEnabled,
@@ -772,12 +789,12 @@ async function removeAd(id: string) {
 }
 
 async function removeAll() {
-  if (!confirm('هل تريد حذف كل الإعلانات؟')) return
+  if (!confirm(`هل تريد حذف كل إعلانات ${currentAdmin.value ? `متجر ${storeName(currentAdmin.value)}` : 'هذا المتجر'}؟ الإعلانات المشتركة لكل المتاجر تبقى.`)) return
   try {
     await api.del('/admin/ads')
-    items.value = []
+    await loadAll()
     emitAdsChanged()
-    toast.success('تم حذف كل الإعلانات')
+    toast.success('تم حذف إعلانات المتجر')
   } catch {
     toast.error('تعذر حذف الكل')
   }

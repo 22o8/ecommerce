@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
 using Ecommerce.Api.Domain.Entities;
+using Ecommerce.Api.Infrastructure.Auth;
 using Ecommerce.Api.Infrastructure.Data;
 using Ecommerce.Api.Infrastructure.Storage;
 using Ecommerce.Api.Infrastructure.Images;
@@ -15,14 +16,16 @@ namespace Ecommerce.Api.Controllers;
 
 [ApiController]
 [Route("api/admin/products")]
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = AdminScope.Roles)]
 public class AdminProductsController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly IObjectStorage _storage;
+    private readonly AdminScope _scope;
 
-    public AdminProductsController(AppDbContext db, IObjectStorage storage)
+    public AdminProductsController(AppDbContext db, IObjectStorage storage, AdminScope scope)
     {
+        _scope = scope;
         _db = db;
         _storage = storage;
     }
@@ -32,12 +35,14 @@ public class AdminProductsController : ControllerBase
     // ============================
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll([FromQuery] string? market = null)
     {
         try
         {
-            var items = await _db.Products
+            var marketId = await _scope.MarketForListAsync(market);
+            var items = await _scope.Products()
                 .AsNoTracking()
+                .Where(p => marketId == null || p.MarketId == marketId)
                 .OrderByDescending(p => p.CreatedAt)
                 .Select(p => new
                 {
@@ -58,6 +63,7 @@ public class AdminProductsController : ControllerBase
                     p.LowStockThreshold,
                     p.IsCouponAllowed,
                     p.CreatedAt,
+                    market = _db.Markets.Where(m => m.Id == p.MarketId).Select(m => m.Code).FirstOrDefault(),
                     imagesCount = p.Images.Count()
                 })
                 .ToListAsync();
@@ -73,7 +79,7 @@ public class AdminProductsController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById([FromRoute] Guid id)
     {
-        var p = await _db.Products
+        var p = await _scope.Products()
             .AsNoTracking()
             .Where(x => x.Id == id)
             .Select(x => new
@@ -96,6 +102,7 @@ public class AdminProductsController : ControllerBase
                 x.LowStockThreshold,
                 x.IsCouponAllowed,
                 x.CreatedAt,
+                market = _db.Markets.Where(m => m.Id == x.MarketId).Select(m => m.Code).FirstOrDefault(),
                 x.RatingAvg,
                 x.RatingCount,
                 images = x.Images
@@ -111,15 +118,18 @@ public class AdminProductsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] UpsertProductRequest req)
+    public async Task<IActionResult> Create([FromBody] UpsertProductRequest req, [FromQuery] string? market = null)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
+
+        if (await _scope.MarketForCreateAsync(market) is not Guid marketId)
+            return StatusCode(403, new { message = AdminScope.Denied });
 
         var brandSlug = NormalizeSlug(req.Brand);
         if (string.IsNullOrWhiteSpace(brandSlug))
             return BadRequest(new { message = "Brand is required" });
 
-        var brandOk = await _db.Brands.AsNoTracking().AnyAsync(b => b.IsActive && b.Slug.ToLower() == brandSlug);
+        var brandOk = await _db.Brands.AsNoTracking().AnyAsync(b => b.IsActive && b.MarketId == marketId && b.Slug.ToLower() == brandSlug);
         if (!brandOk)
             return BadRequest(new { message = "Invalid brand" });
 
@@ -130,15 +140,19 @@ public class AdminProductsController : ControllerBase
         var exists = await _db.Products.AnyAsync(x => x.Slug.ToLower() == slug);
         if (exists) return BadRequest(new { message = "Slug already exists" });
 
-        var regularSelection = await ValidateCategorySelectionAsync("regular", req.Category, req.SubCategory, required: true);
+        var regularSelection = await ValidateCategorySelectionAsync(marketId, "regular", req.Category, req.SubCategory, required: true);
         if (!regularSelection.Ok) return BadRequest(new { message = regularSelection.Message });
 
-        var problemSelection = await ValidateCategorySelectionAsync("problem", req.ProblemCategory, req.ProblemSubCategory, required: false);
+        var problemSelection = await ValidateCategorySelectionAsync(marketId, "problem", req.ProblemCategory, req.ProblemSubCategory, required: false);
         if (!problemSelection.Ok) return BadRequest(new { message = problemSelection.Message });
+
+        if (!await _scope.CanUseCategoryAsync(marketId, regularSelection.CategoryKey))
+            return StatusCode(403, new { message = AdminScope.Denied });
 
         var p = new Product
         {
             Id = Guid.NewGuid(),
+            MarketId = marketId,
             Title = req.Title.Trim(),
             Slug = slug,
             Description = (req.Description ?? "").Trim(),
@@ -170,7 +184,7 @@ public class AdminProductsController : ControllerBase
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        var p = await _db.Products.FirstOrDefaultAsync(x => x.Id == id);
+        var p = await _scope.Products().FirstOrDefaultAsync(x => x.Id == id);
         if (p == null) return NotFound(new { message = "Product not found" });
 
         var slug = NormalizeSlug(req.Slug);
@@ -184,7 +198,7 @@ public class AdminProductsController : ControllerBase
         if (string.IsNullOrWhiteSpace(brandSlug))
             return BadRequest(new { message = "Brand is required" });
 
-        var brandOk = await _db.Brands.AsNoTracking().AnyAsync(b => b.IsActive && b.Slug.ToLower() == brandSlug);
+        var brandOk = await _db.Brands.AsNoTracking().AnyAsync(b => b.IsActive && b.MarketId == p.MarketId && b.Slug.ToLower() == brandSlug);
         if (!brandOk)
             return BadRequest(new { message = "Invalid brand" });
 
@@ -196,11 +210,14 @@ public class AdminProductsController : ControllerBase
         p.PriceUsd = req.PriceUsd;
         p.IsPublished = req.IsPublished;
         p.IsFeatured = req.IsFeatured;
-        var regularSelection = await ValidateCategorySelectionAsync("regular", req.Category, req.SubCategory, required: true);
+        var regularSelection = await ValidateCategorySelectionAsync(p.MarketId, "regular", req.Category, req.SubCategory, required: true);
         if (!regularSelection.Ok) return BadRequest(new { message = regularSelection.Message });
 
-        var problemSelection = await ValidateCategorySelectionAsync("problem", req.ProblemCategory, req.ProblemSubCategory, required: false);
+        var problemSelection = await ValidateCategorySelectionAsync(p.MarketId, "problem", req.ProblemCategory, req.ProblemSubCategory, required: false);
         if (!problemSelection.Ok) return BadRequest(new { message = problemSelection.Message });
+
+        if (!await _scope.CanUseCategoryAsync(p.MarketId, regularSelection.CategoryKey))
+            return StatusCode(403, new { message = AdminScope.Denied });
 
         p.Brand = brandSlug;
         p.Category = regularSelection.CategoryKey;
@@ -219,7 +236,7 @@ public class AdminProductsController : ControllerBase
     [HttpPatch("{id:guid}/featured")]
     public async Task<IActionResult> SetFeatured([FromRoute] Guid id, [FromBody] SetFeaturedRequest req)
     {
-        var p = await _db.Products.FirstOrDefaultAsync(x => x.Id == id);
+        var p = await _scope.Products().FirstOrDefaultAsync(x => x.Id == id);
         if (p == null) return NotFound(new { message = "Product not found" });
 
         p.IsFeatured = req.IsFeatured;
@@ -231,7 +248,7 @@ public class AdminProductsController : ControllerBase
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete([FromRoute] Guid id)
     {
-        var product = await _db.Products
+        var product = await _scope.Products()
             .Include(p => p.Images)
             .FirstOrDefaultAsync(p => p.Id == id);
 
@@ -264,7 +281,7 @@ public class AdminProductsController : ControllerBase
     [HttpGet("{id:guid}/images")]
     public async Task<IActionResult> GetImages([FromRoute] Guid id)
     {
-        var exists = await _db.Products.AnyAsync(x => x.Id == id);
+        var exists = await _scope.Products().AnyAsync(x => x.Id == id);
         if (!exists) return NotFound(new { message = "Product not found" });
 
         var items = await _db.ProductImages
@@ -295,7 +312,7 @@ public class AdminProductsController : ControllerBase
         if (files.Count == 0)
             return BadRequest(new { message = "No files uploaded" });
 
-        var product = await _db.Products.FirstOrDefaultAsync(p => p.Id == id);
+        var product = await _scope.Products().FirstOrDefaultAsync(p => p.Id == id);
         if (product is null) return NotFound(new { message = "Product not found" });
 
         var currentMaxSort = await _db.ProductImages
@@ -355,6 +372,7 @@ public class AdminProductsController : ControllerBase
     [HttpDelete("{id:guid}/images/{imageId:guid}")]
     public async Task<IActionResult> DeleteImage([FromRoute] Guid id, [FromRoute] Guid imageId)
     {
+        if (!await _scope.Products().AnyAsync(p => p.Id == id)) return NotFound(new { message = "Product not found" });
         var img = await _db.ProductImages.FirstOrDefaultAsync(x => x.ProductId == id && x.Id == imageId);
         if (img is null) return NotFound(new { message = "Image not found" });
 
@@ -395,7 +413,7 @@ public class AdminProductsController : ControllerBase
     }
 
 
-    private async Task<CategorySelectionResult> ValidateCategorySelectionAsync(string section, string? categoryRaw, string? subCategoryRaw, bool required)
+    private async Task<CategorySelectionResult> ValidateCategorySelectionAsync(Guid marketId, string section, string? categoryRaw, string? subCategoryRaw, bool required)
     {
         if (!required && string.IsNullOrWhiteSpace(categoryRaw))
         {
@@ -416,6 +434,7 @@ public class AdminProductsController : ControllerBase
             .AsNoTracking()
             .FirstOrDefaultAsync(c =>
                 c.IsActive &&
+                c.MarketId == marketId &&
                 c.Section.ToLower() == section.ToLower() &&
                 c.ParentId == null &&
                 c.Key.ToLower() == categoryKey);
@@ -441,6 +460,7 @@ public class AdminProductsController : ControllerBase
             .AsNoTracking()
             .FirstOrDefaultAsync(c =>
                 c.IsActive &&
+                c.MarketId == marketId &&
                 c.Section.ToLower() == section.ToLower() &&
                 c.ParentId == parent.Id &&
                 c.Key.ToLower() == subCategoryKey);

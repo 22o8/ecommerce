@@ -14,6 +14,9 @@ public class Ad
 
     public AdType Type { get; set; } = AdType.Banner;
 
+    /// <summary>المتجر الذي يظهر به الإعلان. null = كل المتاجر.</summary>
+    public Guid? MarketId { get; set; }
+
     /// <summary>
     /// مكان عرض الإعلان (مثلاً: home_top, home_middle, product_page ...)
     /// </summary>

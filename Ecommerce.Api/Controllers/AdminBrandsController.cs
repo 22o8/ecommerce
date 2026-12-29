@@ -1,6 +1,7 @@
 // Ecommerce.Api/Controllers/AdminBrandsController.cs
 using System.ComponentModel.DataAnnotations;
 using Ecommerce.Api.Domain.Entities;
+using Ecommerce.Api.Infrastructure.Auth;
 using Ecommerce.Api.Infrastructure.Data;
 using Ecommerce.Api.Infrastructure.Storage;
 using Ecommerce.Api.Infrastructure.Images;
@@ -12,25 +13,29 @@ namespace Ecommerce.Api.Controllers;
 
 [ApiController]
 [Route("api/admin/brands")]
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = AdminScope.Roles)]
 public class AdminBrandsController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly IWebHostEnvironment _env;
     private readonly IObjectStorage _storage;
+    private readonly AdminScope _scope;
 
-    public AdminBrandsController(AppDbContext db, IWebHostEnvironment env, IObjectStorage storage)
+    public AdminBrandsController(AppDbContext db, IWebHostEnvironment env, IObjectStorage storage, AdminScope scope)
     {
+        _scope = scope;
         _db = db;
         _env = env;
         _storage = storage;
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll([FromQuery] string? market = null)
     {
-        var items = await _db.Brands
+        var marketId = await _scope.MarketForListAsync(market);
+        var items = await _scope.Brands()
             .AsNoTracking()
+            .Where(b => marketId == null || b.MarketId == marketId)
             .OrderBy(b => b.Name)
             .Select(b => new
             {
@@ -50,15 +55,17 @@ public class AdminBrandsController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById([FromRoute] Guid id)
     {
-        var b = await _db.Brands.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        var b = await _scope.Brands().AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         if (b == null) return NotFound(new { message = "Brand not found" });
         return Ok(b);
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] UpsertBrandRequest req)
+    public async Task<IActionResult> Create([FromBody] UpsertBrandRequest req, [FromQuery] string? market = null)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
+        if (await _scope.MarketForCreateAsync(market) is not Guid marketId || !await _scope.HasFullMarketAsync(marketId))
+            return StatusCode(403, new { message = AdminScope.Denied });
 
         var slug = NormalizeSlug(req.Slug);
         if (string.IsNullOrWhiteSpace(slug)) slug = NormalizeSlug(req.Name);
@@ -73,6 +80,7 @@ public class AdminBrandsController : ControllerBase
         var b = new Brand
         {
             Id = Guid.NewGuid(),
+            MarketId = marketId,
             Slug = slug,
             Name = req.Name.Trim(),
             Description = (req.Description ?? "").Trim(),
@@ -92,8 +100,9 @@ public class AdminBrandsController : ControllerBase
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        var b = await _db.Brands.FirstOrDefaultAsync(x => x.Id == id);
+        var b = await _scope.Brands().FirstOrDefaultAsync(x => x.Id == id);
         if (b == null) return NotFound(new { message = "Brand not found" });
+        if (!await _scope.HasFullMarketAsync(b.MarketId)) return StatusCode(403, new { message = AdminScope.Denied });
 
         var slug = NormalizeSlug(req.Slug);
         if (string.IsNullOrWhiteSpace(slug)) slug = NormalizeSlug(req.Name);
@@ -118,8 +127,9 @@ public class AdminBrandsController : ControllerBase
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete([FromRoute] Guid id)
     {
-        var b = await _db.Brands.FirstOrDefaultAsync(x => x.Id == id);
+        var b = await _scope.Brands().FirstOrDefaultAsync(x => x.Id == id);
         if (b == null) return NotFound(new { message = "Brand not found" });
+        if (!await _scope.HasFullMarketAsync(b.MarketId)) return StatusCode(403, new { message = AdminScope.Denied });
 
         var brandSlug = (b.Slug ?? "").Trim().ToLowerInvariant();
 
@@ -142,8 +152,9 @@ public class AdminBrandsController : ControllerBase
     [RequestFormLimits(MultipartBodyLengthLimit = 500_000_000)]
     public async Task<IActionResult> UploadLogo([FromRoute] Guid id, [FromForm] IFormFile? file)
     {
-        var b = await _db.Brands.FirstOrDefaultAsync(x => x.Id == id);
+        var b = await _scope.Brands().FirstOrDefaultAsync(x => x.Id == id);
         if (b == null) return NotFound(new { message = "Brand not found" });
+        if (!await _scope.HasFullMarketAsync(b.MarketId)) return StatusCode(403, new { message = AdminScope.Denied });
 
         // Some clients send the field as "logo" or any other name.
         if ((file == null || file.Length == 0) && Request.HasFormContentType && Request.Form.Files.Count > 0)

@@ -93,7 +93,8 @@ public class CheckoutController : ControllerBase
                 CouponId = coupon.Id,
                 UserId = userId,
                 OrderId = orderId,
-                DeviceKeyHash = CouponsController.HashDeviceKey(deviceKey)
+                // بدون معرف جهاز نستخدم رقم الطلب، لأن الفهرس يمنع تكرار نفس القيمة لنفس الكوبون
+                DeviceKeyHash = CouponsController.HashDeviceKey(string.IsNullOrWhiteSpace(deviceKey) ? $"order:{orderId}" : deviceKey)
             });
         }
         catch
@@ -102,7 +103,7 @@ public class CheckoutController : ControllerBase
         }
     }
 
-    private async Task<(Coupon? coupon, decimal discountIqd, decimal discountUsd, IActionResult? error)> ResolveCouponAsync(string? code, decimal subtotalIqd, decimal subtotalUsd, Guid? userId = null, string? deviceKey = null, IEnumerable<Product>? products = null)
+    private async Task<(Coupon? coupon, decimal discountIqd, decimal discountUsd, IActionResult? error)> ResolveCouponAsync(string? code, decimal subtotalIqd, decimal subtotalUsd, Guid? userId = null, string? deviceKey = null, IReadOnlyCollection<(Product Product, int Quantity)>? lines = null)
     {
         var normalized = (code ?? string.Empty).Trim().ToUpperInvariant();
         if (string.IsNullOrWhiteSpace(normalized)) return (null, 0m, 0m, null);
@@ -118,10 +119,23 @@ public class CheckoutController : ControllerBase
             return (null, 0m, 0m, BadRequest(new { message = "Coupon expired" }));
         if (coupon.MaxUses.HasValue && coupon.UsedCount >= coupon.MaxUses.Value)
             return (null, 0m, 0m, BadRequest(new { message = "Coupon usage limit reached" }));
-        if (subtotalIqd < coupon.MinimumOrderIqd)
+
+        // كوبون متجر واحد: الخصم والحد الأدنى على منتجات هذا المتجر فقط، حتى لو الطلب بيه متاجر ثانية.
+        var couponLines = lines?.Where(l => coupon.MarketId == null || l.Product.MarketId == coupon.MarketId).ToList();
+        var eligibleIqd = subtotalIqd;
+        if (coupon.MarketId is Guid storeId)
+        {
+            if (couponLines is null || couponLines.Count == 0)
+                return (null, 0m, 0m, BadRequest(new { message = await CouponsController.StoreOnlyMessageAsync(_db, storeId) }));
+            // نسبة منتجات المتجر من المجموع. بالسلة تساوي مجموعها نفسه، وبالبكج حصتها من سعر البكج.
+            decimal Worth(IEnumerable<(Product Product, int Quantity)> ls) => ls.Sum(l => ProductPricing.FinalIqd(l.Product) * l.Quantity);
+            var all = Worth(lines!);
+            eligibleIqd = all > 0m ? Math.Round(subtotalIqd * Worth(couponLines) / all, 2) : 0m;
+        }
+        if (eligibleIqd < coupon.MinimumOrderIqd)
             return (null, 0m, 0m, BadRequest(new { message = "Minimum order not reached", minimumOrderIqd = coupon.MinimumOrderIqd }));
 
-        if (products != null && products.Any(p => !p.IsCouponAllowed))
+        if (couponLines != null && couponLines.Any(l => !l.Product.IsCouponAllowed))
             return (null, 0m, 0m, BadRequest(new { message = "Coupon cannot be applied to one or more products" }));
 
         var usedByDevice = await TryCheckCouponUsageByDeviceAsync(coupon.Id, deviceKey);
@@ -135,9 +149,9 @@ public class CheckoutController : ControllerBase
                 return (null, 0m, 0m, BadRequest(new { message = "Coupon already used by this account" }));
         }
 
-        var percentDiscountIqd = coupon.DiscountPercent > 0 ? Math.Round(subtotalIqd * coupon.DiscountPercent / 100m, 2) : 0m;
+        var percentDiscountIqd = coupon.DiscountPercent > 0 ? Math.Round(eligibleIqd * coupon.DiscountPercent / 100m, 2) : 0m;
         var fixedDiscountIqd = coupon.FixedDiscountIqd > 0 ? coupon.FixedDiscountIqd : 0m;
-        var discountIqd = Math.Min(subtotalIqd, Math.Max(percentDiscountIqd, fixedDiscountIqd));
+        var discountIqd = Math.Min(eligibleIqd, Math.Max(percentDiscountIqd, fixedDiscountIqd));
 
         var discountUsd = subtotalIqd > 0m ? Math.Round(subtotalUsd * (discountIqd / subtotalIqd), 2) : 0m;
         return (coupon, discountIqd, discountUsd, null);
@@ -155,7 +169,7 @@ public class CheckoutController : ControllerBase
     public async Task<IActionResult> CheckoutProduct([FromBody] CheckoutProductRequest req)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized("Invalid token");
-        var product = await _db.Products.FirstOrDefaultAsync(p => p.Id == req.ProductId && p.IsPublished);
+        var product = await _db.Products.OnSale(_db).FirstOrDefaultAsync(p => p.Id == req.ProductId);
         if (product == null) return NotFound("Product not found");
 
         var qty = req.Quantity <= 0 ? 1 : req.Quantity;
@@ -167,7 +181,7 @@ public class CheckoutController : ControllerBase
         var unitPriceIqd = ProductPricing.FinalIqd(product);
         var subtotalUsd = unitPriceUsd * qty;
         var subtotalIqd = unitPriceIqd * qty;
-        var couponResult = await ResolveCouponAsync(req.CouponCode, subtotalIqd, subtotalUsd, userId, req.DeviceKey, new[] { product });
+        var couponResult = await ResolveCouponAsync(req.CouponCode, subtotalIqd, subtotalUsd, userId, req.DeviceKey, new[] { (product, qty) });
         if (couponResult.error != null) return couponResult.error;
 
         var order = new Order
@@ -255,7 +269,7 @@ public class CheckoutController : ControllerBase
         if (items.Any(i => i.Quantity > 50)) return BadRequest("Quantity too large");
 
         var productIds = items.Select(i => i.ProductId).Distinct().ToList();
-        var products = await _db.Products.Where(p => productIds.Contains(p.Id) && p.IsPublished).ToListAsync();
+        var products = await _db.Products.OnSale(_db).Where(p => productIds.Contains(p.Id)).ToListAsync();
         if (products.Count != productIds.Count) return NotFound("One or more products not found");
 
         var insufficient = items.Select(i => new { item = i, product = products.First(x => x.Id == i.ProductId) }).FirstOrDefault(x => x.product.StockQuantity < x.item.Quantity);
@@ -287,7 +301,7 @@ public class CheckoutController : ControllerBase
             });
         }
 
-        var couponResult = await ResolveCouponAsync(req.CouponCode, subtotalIqd, subtotalUsd, userId, req.DeviceKey, products);
+        var couponResult = await ResolveCouponAsync(req.CouponCode, subtotalIqd, subtotalUsd, userId, req.DeviceKey, items.Select(i => (products.First(p => p.Id == i.ProductId), i.Quantity)).ToList());
         if (couponResult.error != null) return couponResult.error;
 
         order.SubtotalUsd = subtotalUsd;
@@ -362,8 +376,9 @@ public class CheckoutController : ControllerBase
         if (req.Items.Count == 0) return BadRequest(new { message = "Cart is empty" });
 
         var productIds = req.Items.Select(i => i.ProductId).Distinct().ToList();
-        var products = await _db.Products.Include(p => p.Images).Where(p => productIds.Contains(p.Id)).ToListAsync();
-        if (products.Count == 0) return BadRequest(new { message = "Cart is empty" });
+        var products = await _db.Products.OnSale(_db).Include(p => p.Images).Where(p => productIds.Contains(p.Id)).ToListAsync();
+        if (products.Count != productIds.Count)
+            return BadRequest(new { message = "بعض منتجات السلة لم تعد متوفرة. احذفها من السلة وحاول مرة أخرى.", missing = productIds.Except(products.Select(p => p.Id)) });
 
         var insufficient = req.Items.Select(i => new { item = i, product = products.FirstOrDefault(x => x.Id == i.ProductId) }).FirstOrDefault(x => x.product != null && x.product.StockQuantity < x.item.Quantity);
         if (insufficient != null) return BadRequest(new { message = "Insufficient stock", productId = insufficient.product!.Id, available = insufficient.product.StockQuantity });
@@ -402,7 +417,7 @@ public class CheckoutController : ControllerBase
             });
         }
 
-        var couponResult = await ResolveCouponAsync(req.CouponCode, subtotalIqd, subtotalUsd, userId, req.DeviceKey, products);
+        var couponResult = await ResolveCouponAsync(req.CouponCode, subtotalIqd, subtotalUsd, userId, req.DeviceKey, req.Items.Select(i => (products.First(p => p.Id == i.ProductId), i.Quantity)).ToList());
         if (couponResult.error != null) return couponResult.error;
 
         order.SubtotalUsd = subtotalUsd;
@@ -464,6 +479,9 @@ public class CheckoutController : ControllerBase
         if (package.Items.Count == 0) return BadRequest(new { message = "Package has no products" });
 
         var bad = package.Items.FirstOrDefault(i => i.Product == null || !i.Product.IsPublished || i.Product.StockQuantity < i.Quantity * qty);
+        var productIds = package.Items.Select(i => i.ProductId).ToList();
+        if (await _db.Products.OnSale(_db).CountAsync(p => productIds.Contains(p.Id)) != productIds.Distinct().Count())
+            return BadRequest(new { message = "Package is not available" });
         if (bad != null)
         {
             return BadRequest(new
@@ -478,8 +496,7 @@ public class CheckoutController : ControllerBase
 
         var subtotalIqd = package.FinalPriceIqd * qty;
         var subtotalUsd = 0m;
-        var products = package.Items.Select(i => i.Product!).ToList();
-        var couponResult = await ResolveCouponAsync(req.CouponCode, subtotalIqd, subtotalUsd, userId, req.DeviceKey, products);
+        var couponResult = await ResolveCouponAsync(req.CouponCode, subtotalIqd, subtotalUsd, userId, req.DeviceKey, package.Items.Select(i => (i.Product!, i.Quantity * qty)).ToList());
         if (couponResult.error != null) return couponResult.error;
 
         var order = new Order

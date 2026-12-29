@@ -2,7 +2,7 @@
   <header class="sticky top-0 z-50">
     <div class="bg-app/80 backdrop-blur supports-[backdrop-filter]:bg-app/70 border-b border-app">
       <div class="mx-auto max-w-7xl px-3 sm:px-4 py-3 flex items-center gap-2 sm:gap-3">
-        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0 lg:shrink-0">
           <NuxtLink to="/" class="flex items-center min-w-0" title="الرئيسية" aria-label="الرئيسية">
             <div class="h-9 w-9 sm:h-10 sm:w-10 rounded-2xl bg-[rgb(var(--primary))] animate-float text-black dark:text-[rgb(var(--bg))] grid place-items-center font-black overflow-hidden">
               <SmartImage
@@ -34,7 +34,8 @@
             <Icon name="mdi:arrow-right" class="text-lg" />
           </button>
 
-          <NuxtLink to="/" class="nav-home-link nav-brand-name rtl-text" title="Dr.Seoul Beauty">
+          <StoreSwitcher v-if="current" class="nav-store" />
+          <NuxtLink v-else to="/" class="nav-home-link nav-brand-name rtl-text" title="Dr.Seoul Beauty">
             Dr.Seoul Beauty
           </NuxtLink>
         </div>
@@ -164,7 +165,7 @@
           </UiButton>
 
 	          <!-- Admin: نخليها فقط داخل زر المينيو على الهاتف -->
-	          <NuxtLink v-if="isAdmin" to="/admin" class="hidden sm:block" aria-label="لوحة التحكم">
+	          <NuxtLink v-if="adminHome" :to="adminHome" class="hidden sm:block" aria-label="لوحة التحكم">
 	            <UiButton variant="secondary" aria-label="لوحة التحكم">
               <Icon name="mdi:view-dashboard-outline" class="text-lg" />
               <span class="rtl-text">{{ t('home.dashboard') }}</span>
@@ -191,6 +192,7 @@
       <!-- Mobile search bar -->
       <div class="lg:hidden border-t border-app/80 bg-app/90 backdrop-blur-sm">
         <div class="mx-auto max-w-7xl px-3 sm:px-4 py-3">
+          <StoreSwitcher class="nav-store-mobile" />
           <form class="mobile-search-shell" @submit.prevent="goSearch">
             <button type="submit" class="mobile-search-shell__icon" :aria-label="t('productsPage.searchPlaceholder')">
               <Icon name="mdi:magnify" class="text-[22px]" />
@@ -310,7 +312,7 @@
                 <span class="rtl-text">{{ t('myOrders') }}</span>
               </div>
             </NuxtLink>
-	            <NuxtLink v-if="isAdmin" to="/admin" class="rounded-2xl border border-app bg-surface-2 px-4 py-3">
+	            <NuxtLink v-if="adminHome" :to="adminHome" class="rounded-2xl border border-app bg-surface-2 px-4 py-3">
 	              <div class="flex items-center gap-2">
 	                <Icon name="mdi:view-dashboard-outline" class="text-lg" />
 	                <span class="rtl-text">{{ $t('adminPanel') }}</span>
@@ -344,7 +346,10 @@ const appearance = useAppearanceStore()
 if (!appearance.loaded) await appearance.refresh()
 const { buildAssetUrl } = useApi()
 const { t } = useI18n()
-const resolvedLogo = computed(() => appearance.data.siteLogoUrl ? buildAssetUrl(appearance.data.siteLogoUrl) : siteLogoSrc)
+const { current, load: loadMarkets, storeLogo } = useMarket()
+await callOnce('markets', () => loadMarkets())
+onMounted(() => loadMarkets())
+const resolvedLogo = computed(() => storeLogo(appearance.data.siteLogoUrl ? buildAssetUrl(appearance.data.siteLogoUrl) : siteLogoSrc))
 
 const route = useRoute()
 
@@ -355,7 +360,7 @@ const openSearch = ref(false)
 const liveItems = ref<any[]>([])
 let liveTimer: any = null
 
-const isAdmin = computed(() => auth.isAdmin)
+const adminHome = computed(() => auth.adminHome)
 
 function toggleTheme(){ ui.toggleTheme() }
 function toggleLocale(){ ui.setLocale(ui.locale === 'ar' ? 'en' : 'ar') }
@@ -460,9 +465,12 @@ async function logout(){
   background: rgb(var(--primary)/.09);
 }
 @media (max-width: 640px){
-  .nav-home-link{ display:none; }
+  .nav-home-link, .nav-store{ display:none; }
   .nav-back-btn{ width:2.25rem; height:2.25rem; }
 }
+
+.nav-store-mobile{ display:flex; margin-bottom:.6rem; }
+@media (min-width: 641px){ .nav-store-mobile{ display:none; } }
 
 .mobile-search-shell{
   display:flex;

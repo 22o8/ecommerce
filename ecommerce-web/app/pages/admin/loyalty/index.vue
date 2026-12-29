@@ -50,7 +50,7 @@
 
 <script setup lang="ts">
 import UiButton from '~/components/ui/UiButton.vue'
-definePageMeta({ layout: 'admin' })
+definePageMeta({ layout: 'admin', middleware: ['admin'] })
 const api = useApi()
 const loading = ref(false)
 const data = ref<any>(null)

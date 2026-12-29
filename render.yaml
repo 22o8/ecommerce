@@ -1,0 +1,31 @@
+# سيرفر المتجر على Render. القيم السرية (sync: false) تنكتب بلوحة Render فقط، ولا تنحفظ هنا.
+services:
+  - type: web
+    name: drseoul-api
+    runtime: docker
+    region: frankfurt
+    # للتجربة. المتجر الحقيقي يحتاج starter لأن free ينام بدون زوار.
+    plan: free
+    branch: render-trial
+    dockerfilePath: ./Ecommerce.Api/Dockerfile
+    dockerContext: ./Ecommerce.Api
+    # ملف ثابت، حتى فحص الصحة المتكرر ما يبقي قاعدة البيانات شغالة طول الوقت
+    healthCheckPath: /flags/kr.svg
+    buildFilter:
+      paths:
+        - Ecommerce.Api/**
+        - render.yaml
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      # رابط قاعدة البيانات. بالتجربة: فرع منفصل من Neon، مو القاعدة الحقيقية
+      - key: ConnectionStrings__Default
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: Jwt__Key
+        generateValue: true
+      # مفاتيح صور Cloudflare R2 (ObjectStorage__*) ما تنضاف بالتجربة:
+      # حذف منتج تجريبي وياها يحذف صور المتجر الحقيقية.

@@ -2,6 +2,8 @@ import { defineStore } from 'pinia'
 
 export type CartItem = {
   id: string
+  /** متجر المنتج، حتى يبين بالسلة المشتركة */
+  market?: string
   title: string
   price: number
   originalPrice?: number | null
@@ -21,6 +23,7 @@ const normalizeProduct = (product: any) => {
   const stockQuantity = Number(product?.stockQuantity ?? product?.StockQuantity ?? 0)
   return {
     id,
+    market: String(product?.market ?? ''),
     title,
     price: Number.isFinite(finalPrice) ? finalPrice : 0,
     originalPrice: Number.isFinite(originalPrice) ? originalPrice : null,
@@ -46,6 +49,7 @@ export const useCartStore = defineStore('cart', () => {
       existing.originalPrice = normalized.originalPrice ?? existing.originalPrice ?? null
       existing.discountPercent = normalized.discountPercent ?? existing.discountPercent ?? 0
       existing.imageUrl = normalized.imageUrl || existing.imageUrl || null
+      existing.market = normalized.market || existing.market
       existing.title = normalized.title || existing.title
       existing.stockQuantity = normalized.stockQuantity ?? existing.stockQuantity ?? 0
     } else {

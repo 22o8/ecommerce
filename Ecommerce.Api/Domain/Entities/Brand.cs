@@ -6,6 +6,7 @@ namespace Ecommerce.Api.Domain.Entities;
 public class Brand
 {
     public Guid Id { get; set; }
+    public Guid MarketId { get; set; } = Market.DefaultId;
 
     // slug used in URLs and as Product.Brand value
     [Required, MaxLength(80)]

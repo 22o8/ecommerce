@@ -22,7 +22,8 @@ public class AdminCouponsController : ControllerBase
     public async Task<IActionResult> GetAll()
     {
         var items = await _db.Coupons.AsNoTracking().OrderByDescending(x => x.CreatedAtUtc).ToListAsync();
-        return Ok(items.Select(x => new { x.Id, x.Code, x.Title, x.DiscountPercent, x.FixedDiscountIqd, x.MinimumOrderIqd, x.MaxUses, x.UsedCount, x.IsActive, x.StartsAtUtc, x.EndsAtUtc }));
+        var codes = await _db.Markets.AsNoTracking().ToDictionaryAsync(m => m.Id, m => m.Code);
+        return Ok(items.Select(x => new { market = x.MarketId is Guid mid ? codes.GetValueOrDefault(mid) : "all", x.Id, x.Code, x.Title, x.DiscountPercent, x.FixedDiscountIqd, x.MinimumOrderIqd, x.MaxUses, x.UsedCount, x.IsActive, x.StartsAtUtc, x.EndsAtUtc }));
     }
 
     [HttpPost]
@@ -31,8 +32,11 @@ public class AdminCouponsController : ControllerBase
         if (!ModelState.IsValid) return BadRequest(ModelState);
         var code = NormalizeCode(req.Code);
         if (await _db.Coupons.AnyAsync(x => x.Code == code)) return BadRequest(new { message = "Coupon already exists" });
+        var store = await _db.ParseStoreAsync(req.Market ?? "all");
+        if (!store.Ok) return BadRequest(new { message = MarketQueries.UnknownStore });
         var item = new Coupon
         {
+            MarketId = store.Id,
             Code = code,
             Title = req.Title.Trim(),
             DiscountPercent = Math.Clamp(req.DiscountPercent, 0, 100),
@@ -56,6 +60,12 @@ public class AdminCouponsController : ControllerBase
         if (item == null) return NotFound();
         var code = NormalizeCode(req.Code);
         if (await _db.Coupons.AnyAsync(x => x.Id != id && x.Code == code)) return BadRequest(new { message = "Coupon already exists" });
+        if (req.Market is not null)
+        {
+            var store = await _db.ParseStoreAsync(req.Market);
+            if (!store.Ok) return BadRequest(new { message = MarketQueries.UnknownStore });
+            item.MarketId = store.Id;
+        }
         item.Code = code;
         item.Title = req.Title.Trim();
         item.DiscountPercent = Math.Clamp(req.DiscountPercent, 0, 100);
@@ -86,6 +96,8 @@ public class CouponRequest
 {
     [Required, MaxLength(80)] public string Code { get; set; } = string.Empty;
     [Required, MaxLength(160)] public string Title { get; set; } = string.Empty;
+    /// <summary>رمز المتجر أو "all" لكل المتاجر.</summary>
+    [MaxLength(20)] public string? Market { get; set; }
     [Range(0,100)] public int DiscountPercent { get; set; }
     public decimal FixedDiscountIqd { get; set; }
     public decimal MinimumOrderIqd { get; set; }

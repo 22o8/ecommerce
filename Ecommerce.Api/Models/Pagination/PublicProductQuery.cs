@@ -6,6 +6,7 @@ public class PublicProductQuery
     public int PageSize { get; set; } = 12;
     public string? Q { get; set; }
     public string? Sort { get; set; } = "new";
+    public string? Market { get; set; }
     public string? Brand { get; set; }
     public string? Category { get; set; }
     public string? SubCategory { get; set; }

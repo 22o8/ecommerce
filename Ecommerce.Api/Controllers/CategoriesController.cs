@@ -16,12 +16,15 @@ public class CategoriesController : ControllerBase
     }
 
     [HttpGet("active")]
-    public async Task<IActionResult> Active([FromQuery] string? section = null, [FromQuery] Guid? parentId = null, [FromQuery] bool rootsOnly = false)
+    public async Task<IActionResult> Active([FromQuery] string? section = null, [FromQuery] Guid? parentId = null, [FromQuery] bool rootsOnly = false, [FromQuery] string? market = null)
     {
+        var marketId = await _db.ResolveMarketAsync(market, User);
         var normalizedSection = string.IsNullOrWhiteSpace(section) ? "regular" : section.Trim().ToLowerInvariant();
         var query = _db.Categories
             .AsNoTracking()
-            .Where(x => x.IsActive && x.Section.ToLower() == normalizedSection);
+            .Where(x => x.IsActive && x.Section.ToLower() == normalizedSection && (marketId == null
+                ? _db.Markets.Any(m => m.Id == x.MarketId && m.IsActive)
+                : x.MarketId == marketId));
 
         if (parentId.HasValue)
             query = query.Where(x => x.ParentId == parentId.Value);

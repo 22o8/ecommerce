@@ -19,10 +19,12 @@ public class AdminBrandDiscountsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll([FromQuery] string? market = null)
     {
+        var marketId = await _db.ResolveMarketAsync(market, User);
         var brands = await _db.Brands
             .AsNoTracking()
+            .Where(b => marketId == null || b.MarketId == marketId)
             .OrderBy(b => b.Name)
             .Select(b => new
             {

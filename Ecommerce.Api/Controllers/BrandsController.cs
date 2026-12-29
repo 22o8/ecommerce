@@ -18,11 +18,14 @@ public class BrandsController : ControllerBase
 
     // Public brands list (for storefront)
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll([FromQuery] string? market = null)
     {
+        var marketId = await _db.ResolveMarketAsync(market, User);
         var items = await _db.Brands
             .AsNoTracking()
-            .Where(b => b.IsActive)
+            .Where(b => b.IsActive && (marketId == null
+                ? _db.Markets.Any(m => m.Id == b.MarketId && m.IsActive)
+                : b.MarketId == marketId))
             .OrderBy(b => b.Name)
             .Select(b => new
             {
@@ -49,7 +52,7 @@ public class BrandsController : ControllerBase
 
         var b = await _db.Brands
             .AsNoTracking()
-            .Where(x => x.IsActive && x.Slug.ToLower() == lower)
+            .Where(x => x.IsActive && x.Slug.ToLower() == lower && _db.Markets.Any(m => m.Id == x.MarketId && m.IsActive))
             .Select(x => new
             {
                 id = x.Id,

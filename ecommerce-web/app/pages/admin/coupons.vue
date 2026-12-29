@@ -48,6 +48,15 @@
             placeholder="SAVE10"
           />
 
+          <label class="block">
+            <span class="mb-2 block text-sm font-bold rtl-text">المتجر</span>
+            <select v-model="form.market" class="w-full rounded-2xl border border-app bg-surface-2 px-4 py-3 text-sm outline-none">
+              <option value="all">كل المتاجر</option>
+              <option v-for="m in adminMarkets" :key="m.code" :value="m.code">{{ storeName(m) }}</option>
+            </select>
+            <span class="mt-2 block text-xs text-muted rtl-text">كوبون المتجر الواحد يخصم من منتجات هذا المتجر فقط، حتى لو الطلب بيه منتجات من متاجر ثانية.</span>
+          </label>
+
           <UiInput
             v-model="form.title"
             :label="t('admin.couponTitle')"
@@ -177,6 +186,7 @@
                   >
                     {{ item.isActive ? t('admin.active') : t('admin.disabled') }}
                   </span>
+                  <span class="rounded-full border border-app bg-surface px-3 py-1 text-xs font-bold">{{ storeLabel(item.market) }}</span>
                 </div>
 
                 <div class="mt-1 rtl-text text-base font-bold text-[rgb(var(--text))]">
@@ -243,6 +253,12 @@ import UiInput from '~/components/ui/UiInput.vue'
 
 const { t } = useI18n()
 const api = useAdminApi()
+const toast = useToast()
+const { adminMarkets, storeName } = useMarket()
+const storeLabel = (code?: string) => {
+  const m = adminMarkets.value.find((x) => x.code === code)
+  return m ? storeName(m) : 'كل المتاجر'
+}
 
 const items = ref<any[]>([])
 const editingId = ref<string>('')
@@ -250,6 +266,7 @@ const search = ref('')
 
 const form = reactive({
   code: '',
+  market: 'all',
   title: '',
   discountPercent: 0,
   fixedDiscountIqd: 0,
@@ -286,6 +303,7 @@ function resetForm() {
   editingId.value = ''
   Object.assign(form, {
     code: '',
+    market: 'all',
     title: '',
     discountPercent: 0,
     fixedDiscountIqd: 0,
@@ -318,10 +336,12 @@ async function save() {
     endsAtUtc: toIsoOrNull(form.endsAtUtc)
   }
 
-  if (editingId.value) {
-    await api.put(`/admin/coupons/${editingId.value}`, payload)
-  } else {
-    await api.post('/admin/coupons', payload)
+  try {
+    if (editingId.value) await api.put(`/admin/coupons/${editingId.value}`, payload)
+    else await api.post('/admin/coupons', payload)
+  } catch (e: any) {
+    toast.error(e?.data?.message || 'تعذر حفظ الكوبون')
+    return
   }
 
   await load()
@@ -332,6 +352,7 @@ function editItem(item: any) {
   editingId.value = item.id
   Object.assign(form, {
     code: item.code,
+    market: item.market || 'all',
     title: item.title,
     discountPercent: item.discountPercent,
     fixedDiscountIqd: 0,

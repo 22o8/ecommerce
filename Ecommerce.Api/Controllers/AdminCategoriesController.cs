@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Ecommerce.Api.Domain.Entities;
+using Ecommerce.Api.Infrastructure.Auth;
 using Ecommerce.Api.Infrastructure.Data;
 using Ecommerce.Api.Infrastructure.Storage;
 using Ecommerce.Api.Infrastructure.Images;
@@ -11,14 +12,16 @@ namespace Ecommerce.Api.Controllers;
 
 [ApiController]
 [Route("api/admin/categories")]
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = AdminScope.Roles)]
 public class AdminCategoriesController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly IObjectStorage _storage;
+    private readonly AdminScope _scope;
 
-    public AdminCategoriesController(AppDbContext db, IObjectStorage storage)
+    public AdminCategoriesController(AppDbContext db, IObjectStorage storage, AdminScope scope)
     {
+        _scope = scope;
         _db = db;
         _storage = storage;
     }
@@ -38,10 +41,11 @@ public class AdminCategoriesController : ControllerBase
     );
 
     [HttpGet]
-    public async Task<IActionResult> List([FromQuery] string? section = null, [FromQuery] Guid? parentId = null, [FromQuery] bool rootsOnly = false)
+    public async Task<IActionResult> List([FromQuery] string? section = null, [FromQuery] Guid? parentId = null, [FromQuery] bool rootsOnly = false, [FromQuery] string? market = null)
     {
+        var marketId = await _scope.MarketForListAsync(market);
         var normalizedSection = string.IsNullOrWhiteSpace(section) ? null : section.Trim().ToLowerInvariant();
-        var query = _db.Categories.AsNoTracking();
+        var query = _scope.Categories().AsNoTracking().Where(x => marketId == null || x.MarketId == marketId);
         if (!string.IsNullOrWhiteSpace(normalizedSection))
             query = query.Where(x => x.Section.ToLower() == normalizedSection);
 
@@ -76,8 +80,11 @@ public class AdminCategoriesController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] SaveCategoryRequest req)
+    public async Task<IActionResult> Create([FromBody] SaveCategoryRequest req, [FromQuery] string? market = null)
     {
+        if (await _scope.MarketForCreateAsync(market) is not Guid marketId || !await _scope.HasFullMarketAsync(marketId))
+            return StatusCode(403, new { message = AdminScope.Denied });
+
         var key = Slugify(req.Key);
         if (string.IsNullOrWhiteSpace(key)) key = Slugify(req.NameEn) ?? Slugify(req.NameAr);
         if (string.IsNullOrWhiteSpace(key)) return BadRequest(new { message = "Category key is required" });
@@ -91,10 +98,11 @@ public class AdminCategoriesController : ControllerBase
             if (parent is null) return BadRequest(new { message = "Parent category not found" });
             if (parent.Section.ToLower() != normalizedSection)
                 return BadRequest(new { message = "Parent section mismatch" });
+            if (parent.MarketId != marketId) return BadRequest(new { message = "Parent belongs to another market" });
             normalizedParentId = parent.Id;
         }
 
-        var conflict = await FindConflictAsync(key, req.NameAr, req.NameEn, normalizedSection, normalizedParentId, null);
+        var conflict = await FindConflictAsync(marketId, key, req.NameAr, req.NameEn, normalizedSection, normalizedParentId, null);
         if (conflict is not null)
             return BadRequest(new
             {
@@ -106,6 +114,7 @@ public class AdminCategoriesController : ControllerBase
         var entity = new CategoryDefinition
         {
             Id = Guid.NewGuid(),
+            MarketId = marketId,
             Key = key,
             NameAr = req.NameAr.Trim(),
             NameEn = req.NameEn?.Trim(),
@@ -129,8 +138,9 @@ public class AdminCategoriesController : ControllerBase
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, [FromBody] SaveCategoryRequest req)
     {
-        var entity = await _db.Categories.FirstOrDefaultAsync(x => x.Id == id);
+        var entity = await _scope.Categories().FirstOrDefaultAsync(x => x.Id == id);
         if (entity is null) return NotFound();
+        if (!await _scope.HasFullMarketAsync(entity.MarketId)) return StatusCode(403, new { message = AdminScope.Denied });
 
         var key = Slugify(req.Key);
         if (string.IsNullOrWhiteSpace(key)) key = entity.Key;
@@ -144,10 +154,11 @@ public class AdminCategoriesController : ControllerBase
             if (parent is null) return BadRequest(new { message = "Parent category not found" });
             if (parent.Section.ToLower() != normalizedSection)
                 return BadRequest(new { message = "Parent section mismatch" });
+            if (parent.MarketId != entity.MarketId) return BadRequest(new { message = "Parent belongs to another market" });
             normalizedParentId = parent.Id;
         }
 
-        var conflict = await FindConflictAsync(key, req.NameAr, req.NameEn, normalizedSection, normalizedParentId, id);
+        var conflict = await FindConflictAsync(entity.MarketId, key, req.NameAr, req.NameEn, normalizedSection, normalizedParentId, id);
         if (conflict is not null)
             return BadRequest(new
             {
@@ -184,8 +195,9 @@ public class AdminCategoriesController : ControllerBase
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)
     {
-        var entity = await _db.Categories.FirstOrDefaultAsync(x => x.Id == id);
+        var entity = await _scope.Categories().FirstOrDefaultAsync(x => x.Id == id);
         if (entity is null) return NotFound();
+        if (!await _scope.HasFullMarketAsync(entity.MarketId)) return StatusCode(403, new { message = AdminScope.Denied });
 
         var hasChildren = await _db.Categories.AnyAsync(x => x.ParentId == id);
         if (hasChildren)
@@ -208,6 +220,8 @@ public class AdminCategoriesController : ControllerBase
         if (file is null || file.Length == 0)
             return BadRequest(new { message = "File is required" });
 
+        if (!_scope.IsAdmin && !await _scope.Markets().AnyAsync()) return StatusCode(403, new { message = AdminScope.Denied });
+
         var id = Guid.NewGuid();
         var optimized = await ImageOptimizer.OptimizeImageToWebpAsync(file, HttpContext.RequestAborted);
         await using var stream = optimized.Stream;
@@ -218,14 +232,14 @@ public class AdminCategoriesController : ControllerBase
     }
 
 
-    private async Task<CategoryDefinition?> FindConflictAsync(string key, string? nameAr, string? nameEn, string section, Guid? parentId, Guid? currentId)
+    private async Task<CategoryDefinition?> FindConflictAsync(Guid marketId, string key, string? nameAr, string? nameEn, string section, Guid? parentId, Guid? currentId)
     {
         var normalizedKey = Slugify(key);
         var normalizedNameAr = NormalizeText(nameAr);
         var normalizedNameEn = NormalizeText(nameEn);
 
         return await _db.Categories.AsNoTracking()
-            .Where(x => x.Section.ToLower() == section && x.ParentId == parentId && (!currentId.HasValue || x.Id != currentId.Value))
+            .Where(x => x.MarketId == marketId && x.Section.ToLower() == section && x.ParentId == parentId && (!currentId.HasValue || x.Id != currentId.Value))
             .FirstOrDefaultAsync(x =>
                 x.Key.ToLower() == normalizedKey ||
                 x.NameAr.ToLower() == normalizedNameAr ||

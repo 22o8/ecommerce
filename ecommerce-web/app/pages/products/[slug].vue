@@ -126,6 +126,7 @@ const { data: similar } = await useAsyncData(
       page: 1,
       pageSize: 8,
       category: primaryCategory,
+      market: (product.value as any)?.market || undefined,
       sort: 'new'
     })
     const items = Array.isArray(res?.items) ? res.items : []
