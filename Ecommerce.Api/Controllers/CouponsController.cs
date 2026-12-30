@@ -53,6 +53,7 @@ public class CouponsController : ControllerBase
     }
 
     [HttpGet("validate")]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("public-write")]
     public async Task<IActionResult> Validate([FromQuery] string code, [FromQuery] decimal subtotalIqd = 0, [FromQuery] string? deviceKey = null, [FromQuery] string? productIds = null, [FromQuery] string? items = null)
     {
         var normalized = (code ?? string.Empty).Trim().ToUpperInvariant();

@@ -4,6 +4,7 @@ using Ecommerce.Api.Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http.Features;
+using System.Threading.RateLimiting;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -17,10 +18,10 @@ var config = builder.Configuration;
 // ============================
 
 
-// Allow large direct uploads to the backend (videos/images bypass Vercel BFF).
+// الرفع الكبير (فيديو وصور) مسموح فقط بدوال الأدمن اللي عليها RequestSizeLimit، والباقي محدود.
 builder.WebHost.ConfigureKestrel(options =>
 {
-    options.Limits.MaxRequestBodySize = 500L * 1024L * 1024L;
+    options.Limits.MaxRequestBodySize = 5L * 1024L * 1024L;
 });
 builder.Services.Configure<FormOptions>(options =>
 {
@@ -33,6 +34,17 @@ builder.Services.AddControllers();
 builder.Services.AddHttpClient();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<AdminScope>();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<LoginThrottle>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (ctx, ct) =>
+        await ctx.HttpContext.Response.WriteAsJsonAsync(new { message = "طلبات كثيرة. انتظر دقيقة وحاول من جديد." }, ct);
+    // العمليات المفتوحة بدون تسجيل دخول. الحد واسع لأن شبكات الموبايل تشارك نفس العنوان.
+    options.AddPolicy("public-write", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ClientAddress.Of(ctx), _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
+});
 builder.Services.AddScoped<Ecommerce.Api.Infrastructure.Images.MediaOptimizationService>();
 builder.Services.AddEndpointsApiExplorer();
 
@@ -180,7 +192,8 @@ builder.Services.AddCors(opt =>
         p.AllowAnyHeader()
          .AllowAnyMethod()
          .AllowCredentials()
-         .SetIsOriginAllowed(_ => true);
+         .SetIsOriginAllowed(origin => Uri.TryCreate(origin, UriKind.Absolute, out var u)
+             && (u.Host == "drseoulbeauty.store" || u.Host.EndsWith(".drseoulbeauty.store") || u.IsLoopback));
     });
 });
 
@@ -209,8 +222,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             {
                 var idStr = ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
                 var db = ctx.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                // ونرفضه أيضاً إذا تغيرت صلاحية الحساب بعد إصداره (مثلاً أدمن رجع زبون).
+                var role = ctx.Principal?.FindFirstValue(ClaimTypes.Role);
                 var active = Guid.TryParse(idStr, out var id)
-                    && await db.Users.AnyAsync(u => u.Id == id && u.PasswordHash != "", ctx.HttpContext.RequestAborted);
+                    && await db.Users.AnyAsync(u => u.Id == id && u.PasswordHash != "" && u.Role == role, ctx.HttpContext.RequestAborted);
                 if (!active) ctx.Fail("Account no longer exists.");
             }
         };
@@ -256,9 +271,19 @@ app.UseExceptionHandler(errorApp =>
     });
 });
 
-// Swagger
-app.UseSwagger();
-app.UseSwaggerUI();
+// Swagger للتطوير فقط، حتى ما تنكشف قائمة كل دوال الأدمن للعامة.
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.Use((context, next) =>
+{
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    return next();
+});
 
 // HTTPS Redirect (اختياري - Fly عادة يضبطه)
 app.UseHttpsRedirection();
@@ -323,6 +348,7 @@ app.UseCors("cors");
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 

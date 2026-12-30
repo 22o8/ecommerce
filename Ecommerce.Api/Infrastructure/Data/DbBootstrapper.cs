@@ -266,6 +266,18 @@ public static class DbBootstrapper
               SET ""ReferralCode"" = 'DSB' || upper(substr(md5(""Id""::text), 1, 8))
               WHERE ""ReferralCode"" IS NULL OR btrim(""ReferralCode"") = '';",
 
+            @"ALTER TABLE IF EXISTS ""Users""
+              ADD COLUMN IF NOT EXISTS ""FullName"" character varying(220) NOT NULL DEFAULT '';",
+
+            // الحساب برقم هاتف فقط إيميله فارغ، والفهرس القديم الكامل كان يمنع أكثر من إيميل فارغ.
+            // نستبدله مرة واحدة فقط: إعادة بنائه كل دخول كانت تقفل جدول المستخدمين.
+            @"DO $$ BEGIN
+                IF EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = current_schema() AND indexname = 'IX_Users_Email' AND indexdef NOT ILIKE '% WHERE %') THEN
+                  DROP INDEX ""IX_Users_Email"";
+                END IF;
+              END $$;",
+            @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_Users_Email"" ON ""Users"" (""Email"") WHERE ""Email"" IS NOT NULL AND btrim(""Email"") <> '';",
+
             @"CREATE INDEX IF NOT EXISTS ""IX_Users_Phone"" ON ""Users"" (""Phone"");",
             @"CREATE INDEX IF NOT EXISTS ""IX_Users_ReferralCode"" ON ""Users"" (""ReferralCode"");",
 
@@ -344,6 +356,8 @@ public static class DbBootstrapper
                     REFERENCES ""Users""(""Id"") ON DELETE CASCADE
               );",
 
+            @"ALTER TABLE IF EXISTS ""Referrals"" ADD COLUMN IF NOT EXISTS ""RewardType"" text NULL;",
+
             @"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_Referrals_ReferredUserId""
               ON ""Referrals"" (""ReferredUserId"");",
 
@@ -391,6 +405,7 @@ public static class DbBootstrapper
                     REFERENCES ""Referrals""(""Id"") ON DELETE SET NULL
               );",
 
+            @"ALTER TABLE IF EXISTS ""UserGifts"" ADD COLUMN IF NOT EXISTS ""ReferralId"" uuid NULL;",
             @"CREATE INDEX IF NOT EXISTS ""IX_UserGifts_ReferralId"" ON ""UserGifts"" (""ReferralId"");",
             @"CREATE INDEX IF NOT EXISTS ""IX_UserGifts_UserId_CreatedAtUtc""
               ON ""UserGifts"" (""UserId"", ""CreatedAtUtc"");",

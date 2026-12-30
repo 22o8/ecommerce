@@ -479,6 +479,7 @@ public class ProductsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/view")]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("public-write")]
     [AllowAnonymous]
     public async Task<IActionResult> TrackView(Guid id)
     {

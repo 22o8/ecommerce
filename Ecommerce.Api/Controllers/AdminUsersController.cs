@@ -78,19 +78,6 @@ public class AdminUsersController : ControllerBase
         );
     }
 
-    private async Task EnsureUsersSchemaAsync()
-    {
-        await _db.Database.ExecuteSqlRawAsync(@"ALTER TABLE IF EXISTS ""Users"" ADD COLUMN IF NOT EXISTS ""FullName"" character varying(220) NOT NULL DEFAULT '';");
-        await _db.Database.ExecuteSqlRawAsync(@"ALTER TABLE IF EXISTS ""Users"" ADD COLUMN IF NOT EXISTS ""Phone"" character varying(40) NOT NULL DEFAULT '';");
-        await _db.Database.ExecuteSqlRawAsync(@"ALTER TABLE IF EXISTS ""Users"" ADD COLUMN IF NOT EXISTS ""ReferralCode"" character varying(24) NOT NULL DEFAULT '';");
-        await _db.Database.ExecuteSqlRawAsync(@"ALTER TABLE IF EXISTS ""Users"" ADD COLUMN IF NOT EXISTS ""ReferredByUserId"" uuid NULL;");
-
-        await _db.Database.ExecuteSqlRawAsync(@"DROP INDEX IF EXISTS ""IX_Users_Email"";");
-        await _db.Database.ExecuteSqlRawAsync(@"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_Users_Email"" ON ""Users"" (""Email"") WHERE ""Email"" IS NOT NULL AND btrim(""Email"") <> '';");
-        await _db.Database.ExecuteSqlRawAsync(@"CREATE INDEX IF NOT EXISTS ""IX_Users_Phone"" ON ""Users"" (""Phone"");");
-        await _db.Database.ExecuteSqlRawAsync(@"CREATE INDEX IF NOT EXISTS ""IX_Users_ReferralCode"" ON ""Users"" (""ReferralCode"");");
-    }
-
     [HttpGet]
     public async Task<ActionResult<PagedResult<UserListItem>>> List(
         [FromQuery] int page = 1,
@@ -99,7 +86,6 @@ public class AdminUsersController : ControllerBase
         [FromQuery] string? role = null,
         [FromQuery] bool? isActive = null)
     {
-        await EnsureUsersSchemaAsync();
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 5, 100);
 
@@ -149,7 +135,6 @@ public class AdminUsersController : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<object>> Get(Guid id)
     {
-        await EnsureUsersSchemaAsync();
         var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
         if (user is null) return NotFound();
 
@@ -180,7 +165,6 @@ public class AdminUsersController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<UserListItem>> Create([FromBody] CreateUserRequest req)
     {
-        await EnsureUsersSchemaAsync();
         var email = NormalizeEmail(req.Email);
         var phone = NormalizePhone(req.Phone);
         if (string.IsNullOrWhiteSpace(email) && string.IsNullOrWhiteSpace(phone))
@@ -230,7 +214,6 @@ public class AdminUsersController : ControllerBase
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<UserListItem>> Update(Guid id, [FromBody] UpdateUserRequest req)
     {
-        await EnsureUsersSchemaAsync();
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == id);
         if (user is null) return NotFound();
 

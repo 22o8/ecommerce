@@ -35,6 +35,7 @@ public class MetricsController : ControllerBase
     // POST /api/metrics/visit
     // يناديه الفرونت عند فتح أي صفحة (مرة واحدة لكل تحميل/جلسة حسب منطق الفرونت)
     [HttpPost("visit")]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("public-write")]
     [AllowAnonymous]
     public async Task<IActionResult> TrackVisit([FromBody] VisitReq? body)
     {

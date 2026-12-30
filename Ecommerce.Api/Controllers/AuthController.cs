@@ -3,6 +3,7 @@ using Ecommerce.Api.Infrastructure.Auth;
 using Ecommerce.Api.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -12,18 +13,19 @@ namespace Ecommerce.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class AuthController(AppDbContext db, IConfiguration cfg, JwtSigningKey signingKey) : ControllerBase
+public class AuthController(AppDbContext db, IConfiguration cfg, JwtSigningKey signingKey, LoginThrottle throttle, ILogger<AuthController> logger) : ControllerBase
 {
     public record RegisterRequest(string? FullName, string? Phone, string? Email, string Password, string? ReferralCode);
     public record LoginRequest(string? Email, string Password, string? Identifier = null);
 
     [HttpPost("register")]
+    [EnableRateLimiting("public-write")]
     public async Task<IActionResult> Register(RegisterRequest req)
     {
-        await EnsureAuthSchemaAsync();
-
         if ((string.IsNullOrWhiteSpace(req.Email) && string.IsNullOrWhiteSpace(req.Phone)) || string.IsNullOrWhiteSpace(req.Password))
             return BadRequest(new { message = "يجب إدخال إيميل أو رقم هاتف مع كلمة المرور." });
+        if (req.Password.Length < 8)
+            return BadRequest(new { message = "كلمة المرور لازم 8 أحرف على الأقل." });
 
         var email = (req.Email ?? string.Empty).Trim().ToLowerInvariant();
         var phone = NormalizePhone(req.Phone);
@@ -64,8 +66,6 @@ public class AuthController(AppDbContext db, IConfiguration cfg, JwtSigningKey s
         {
             return BadRequest(new { message = "الحساب موجود مسبقاً. جرّب تسجيل الدخول أو استخدم إيميل/رقم مختلف." });
         }
-
-        await EnsureWelcomeAdSchemaAsync();
 
         var wallet = await db.PointsWallets.FirstOrDefaultAsync(x => x.UserId == user.Id);
         if (wallet is null)
@@ -144,18 +144,21 @@ public class AuthController(AppDbContext db, IConfiguration cfg, JwtSigningKey s
     {
         try
         {
-            await EnsureAuthSchemaAsync();
-
             var identifier = (req.Identifier ?? req.Email ?? string.Empty).Trim();
+            var ip = ClientAddress.Of(HttpContext);
+            if (throttle.IsBlocked(ip, identifier)) return TooManyAttempts();
+
             var normalizedEmail = identifier.ToLowerInvariant();
             var normalizedPhone = NormalizePhone(identifier);
             var user = await db.Users.FirstOrDefaultAsync(u =>
                 (!string.IsNullOrWhiteSpace(u.Email) && u.Email.ToLower() == normalizedEmail) ||
                 (!string.IsNullOrWhiteSpace(u.Phone) && u.Phone == normalizedPhone));
-            if (user is null) return Unauthorized(new { message = "Invalid credentials." });
-
-            if (!BCrypt.Net.BCrypt.Verify(req.Password ?? "", user.PasswordHash))
+            if (user is null || !BCrypt.Net.BCrypt.Verify(req.Password ?? "", user.PasswordHash))
+            {
+                throttle.Failed(ip, identifier);
                 return Unauthorized(new { message = "Invalid credentials." });
+            }
+            throttle.Succeeded(ip, identifier);
 
             // Optional: promote to Admin if ADMIN_EMAIL matches
             var adminEmail = (cfg["Admin:Email"] ?? Environment.GetEnvironmentVariable("ADMIN_EMAIL") ?? "")
@@ -171,9 +174,13 @@ public class AuthController(AppDbContext db, IConfiguration cfg, JwtSigningKey s
         }
         catch (Exception ex)
         {
-            return Problem(title: "Login failed", detail: ex.Message, statusCode: 500);
+            logger.LogError(ex, "Login failed");
+            return StatusCode(500, new { message = "تعذر تسجيل الدخول حالياً. حاول بعد قليل." });
         }
     }
+
+    private ObjectResult TooManyAttempts()
+        => StatusCode(429, new { message = "محاولات كثيرة خاطئة. انتظر ربع ساعة وحاول من جديد." });
 
     public record DeleteAccountRequest(string? Password);
 
@@ -188,8 +195,14 @@ public class AuthController(AppDbContext db, IConfiguration cfg, JwtSigningKey s
         if (user is null) return Unauthorized();
         if (user.Role is "Admin" or "Partner")
             return BadRequest(new { message = "لا يمكن حذف حساب إداري من هنا." });
+        var ip = ClientAddress.Of(HttpContext);
+        var throttleKey = $"delete:{userId}";
+        if (throttle.IsBlocked(ip, throttleKey)) return TooManyAttempts();
         if (string.IsNullOrEmpty(req.Password) || !BCrypt.Net.BCrypt.Verify(req.Password, user.PasswordHash))
+        {
+            throttle.Failed(ip, throttleKey);
             return BadRequest(new { message = "كلمة المرور غير صحيحة." });
+        }
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
 
@@ -236,73 +249,6 @@ public class AuthController(AppDbContext db, IConfiguration cfg, JwtSigningKey s
 
         await tx.CommitAsync(ct);
         return Ok(new { ok = true });
-    }
-
-    private async Task EnsureAuthSchemaAsync()
-    {
-        // دفاع إضافي: إذا قاعدة الإنتاج ما طبقت المايغريشن بعد، لا نخلي التسجيل/الدخول يطيح 500.
-        // هذه الأوامر آمنة لأنها تستخدم IF NOT EXISTS.
-        await db.Database.ExecuteSqlRawAsync(@"ALTER TABLE IF EXISTS ""Users"" ADD COLUMN IF NOT EXISTS ""FullName"" character varying(220) NOT NULL DEFAULT '';");
-        await db.Database.ExecuteSqlRawAsync(@"ALTER TABLE IF EXISTS ""Users"" ADD COLUMN IF NOT EXISTS ""Phone"" character varying(40) NOT NULL DEFAULT '';");
-        await db.Database.ExecuteSqlRawAsync(@"ALTER TABLE IF EXISTS ""Users"" ADD COLUMN IF NOT EXISTS ""ReferralCode"" character varying(24) NOT NULL DEFAULT '';");
-        await db.Database.ExecuteSqlRawAsync(@"ALTER TABLE IF EXISTS ""Users"" ADD COLUMN IF NOT EXISTS ""ReferredByUserId"" uuid NULL;");
-
-        // مهم: بعض العملاء ينشئون حساب برقم هاتف بدون إيميل، فالإيميل يبقى فارغاً.
-        // الفهرس القديم الفريد على Email كان يمنع أكثر من حساب فارغ ويسبب خطأ 23505.
-        await db.Database.ExecuteSqlRawAsync(@"DROP INDEX IF EXISTS ""IX_Users_Email"";");
-        await db.Database.ExecuteSqlRawAsync(@"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_Users_Email"" ON ""Users"" (""Email"") WHERE ""Email"" IS NOT NULL AND btrim(""Email"") <> '';");
-
-        await db.Database.ExecuteSqlRawAsync(@"UPDATE ""Users"" SET ""ReferralCode"" = 'DSB' || upper(substr(md5(""Id""::text), 1, 8)) WHERE ""ReferralCode"" IS NULL OR btrim(""ReferralCode"") = '';");
-        await db.Database.ExecuteSqlRawAsync(@"CREATE INDEX IF NOT EXISTS ""IX_Users_Phone"" ON ""Users"" (""Phone"");");
-        await db.Database.ExecuteSqlRawAsync(@"CREATE INDEX IF NOT EXISTS ""IX_Users_ReferralCode"" ON ""Users"" (""ReferralCode"");");
-
-        await db.Database.ExecuteSqlRawAsync(@"CREATE TABLE IF NOT EXISTS ""PointsWallets"" (
-            ""Id"" uuid PRIMARY KEY,
-            ""UserId"" uuid NOT NULL,
-            ""Balance"" integer NOT NULL DEFAULT 0,
-            ""LifetimeEarned"" integer NOT NULL DEFAULT 0,
-            ""LifetimeSpent"" integer NOT NULL DEFAULT 0,
-            ""UpdatedAtUtc"" timestamp with time zone NOT NULL DEFAULT now()
-        );");
-        await db.Database.ExecuteSqlRawAsync(@"ALTER TABLE IF EXISTS ""PointsWallets"" ADD COLUMN IF NOT EXISTS ""LifetimeEarned"" integer NOT NULL DEFAULT 0;");
-        await db.Database.ExecuteSqlRawAsync(@"ALTER TABLE IF EXISTS ""PointsWallets"" ADD COLUMN IF NOT EXISTS ""LifetimeSpent"" integer NOT NULL DEFAULT 0;");
-        await db.Database.ExecuteSqlRawAsync(@"CREATE UNIQUE INDEX IF NOT EXISTS ""IX_PointsWallets_UserId"" ON ""PointsWallets"" (""UserId"");");
-
-        await db.Database.ExecuteSqlRawAsync(@"CREATE TABLE IF NOT EXISTS ""Referrals"" (
-            ""Id"" uuid PRIMARY KEY,
-            ""ReferrerUserId"" uuid NOT NULL,
-            ""ReferredUserId"" uuid NOT NULL,
-            ""ReferralCode"" character varying(24) NOT NULL DEFAULT '',
-            ""Status"" text NOT NULL DEFAULT 'Registered',
-            ""Rewarded"" boolean NOT NULL DEFAULT FALSE,
-            ""RewardType"" character varying(40) NULL,
-            ""RewardPoints"" integer NOT NULL DEFAULT 0,
-            ""RewardCouponCode"" character varying(80) NULL,
-            ""CreatedAtUtc"" timestamp with time zone NOT NULL DEFAULT now(),
-            ""RewardedAtUtc"" timestamp with time zone NULL
-        );");
-        await db.Database.ExecuteSqlRawAsync(@"ALTER TABLE IF EXISTS ""Referrals"" ADD COLUMN IF NOT EXISTS ""RewardType"" character varying(40) NULL;");
-
-        await db.Database.ExecuteSqlRawAsync(@"CREATE TABLE IF NOT EXISTS ""UserGifts"" (
-            ""Id"" uuid PRIMARY KEY,
-            ""UserId"" uuid NOT NULL,
-            ""ReferralId"" uuid NULL,
-            ""GiftType"" character varying(40) NOT NULL DEFAULT 'Notice',
-            ""Title"" character varying(160) NOT NULL DEFAULT '',
-            ""Message"" text NOT NULL DEFAULT '',
-            ""Points"" integer NOT NULL DEFAULT 0,
-            ""CouponCode"" character varying(80) NULL,
-            ""IsRead"" boolean NOT NULL DEFAULT FALSE,
-            ""CreatedAtUtc"" timestamp with time zone NOT NULL DEFAULT now()
-        );");
-        await db.Database.ExecuteSqlRawAsync(@"ALTER TABLE IF EXISTS ""UserGifts"" ADD COLUMN IF NOT EXISTS ""ReferralId"" uuid NULL;");
-    }
-
-    private async Task EnsureWelcomeAdSchemaAsync()
-    {
-        await db.Database.ExecuteSqlRawAsync(@"ALTER TABLE IF EXISTS ""Ads"" ADD COLUMN IF NOT EXISTS ""IsNewUserOnly"" boolean NOT NULL DEFAULT FALSE;");
-        await db.Database.ExecuteSqlRawAsync(@"ALTER TABLE IF EXISTS ""Ads"" ADD COLUMN IF NOT EXISTS ""WelcomeCouponCode"" character varying(80) NULL;");
-        await db.Database.ExecuteSqlRawAsync(@"ALTER TABLE IF EXISTS ""Ads"" ADD COLUMN IF NOT EXISTS ""WelcomePoints"" integer NOT NULL DEFAULT 0;");
     }
 
     private async Task<Ad?> GetActiveWelcomeOfferAsync()
