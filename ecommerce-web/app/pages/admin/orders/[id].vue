@@ -36,6 +36,11 @@
         </div>
       </div>
 
+      <div v-if="order.customerNote" class="sub-box">
+        <div class="label rtl-text mb-2">ملاحظة الزبون: المشكلة وطريقة الاستعمال</div>
+        <div class="rtl-text whitespace-pre-line break-words leading-7" dir="auto">{{ order.customerNote }}</div>
+      </div>
+
       <div class="sub-box overflow-hidden">
         <div class="label rtl-text mb-2">المنتجات</div>
 

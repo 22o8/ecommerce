@@ -72,7 +72,10 @@
             <span :class="statusClass(o.status)">{{ o.status }}</span>
           </div>
 
-          <div class="truncate rtl-text">{{ o.primaryItemTitle || '-' }}</div>
+          <div class="min-w-0 rtl-text">
+            <div class="truncate">{{ o.primaryItemTitle || '-' }}</div>
+            <div v-if="o.customerNote" class="text-xs font-bold text-[rgb(var(--primary))]">فحص بشرة</div>
+          </div>
 
           <div class="truncate hidden md:block">{{ o.userName || o.userEmail || '-' }}</div>
 
