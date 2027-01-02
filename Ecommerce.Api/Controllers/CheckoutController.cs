@@ -310,7 +310,7 @@ public class CheckoutController : ControllerBase
         order.DiscountAmountIqd = couponResult.discountIqd;
         order.CouponCode = couponResult.coupon?.Code;
         order.DeliveryFeeIqd = CleanMoney(req.DeliveryFeeIqd);
-        order.CustomerNote = req.CustomerNote?.Trim();
+        order.CustomerNote = req.CustomerNote?.Trim() is { Length: > 1000 } note ? note[..1000] : req.CustomerNote?.Trim();
         order.TotalUsd = Math.Max(0m, subtotalUsd - couponResult.discountUsd);
         order.TotalIqd = Math.Max(0m, subtotalIqd - couponResult.discountIqd + order.DeliveryFeeIqd);
 
@@ -426,7 +426,7 @@ public class CheckoutController : ControllerBase
         order.DiscountAmountIqd = couponResult.discountIqd;
         order.CouponCode = couponResult.coupon?.Code;
         order.DeliveryFeeIqd = CleanMoney(req.DeliveryFeeIqd);
-        order.CustomerNote = req.CustomerNote?.Trim();
+        order.CustomerNote = req.CustomerNote?.Trim() is { Length: > 1000 } note ? note[..1000] : req.CustomerNote?.Trim();
         order.TotalUsd = Math.Max(0m, subtotalUsd - couponResult.discountUsd);
         order.TotalIqd = Math.Max(0m, subtotalIqd - couponResult.discountIqd + order.DeliveryFeeIqd);
 

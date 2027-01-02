@@ -36,6 +36,8 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<AdminScope>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<LoginThrottle>();
+builder.Services.AddSingleton<Ecommerce.Api.Infrastructure.SkinCheck.SkinCheckQuota>();
+builder.Services.AddSingleton<Ecommerce.Api.Infrastructure.SkinCheck.SkinCheckService>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
